@@ -81,7 +81,7 @@
         </div>
         <div class="min-w-0">
           <h1 class="text-base sm:text-lg font-bold tracking-tight truncate">F3F CG &amp; 壓倉計算器</h1>
-            <span class="px-1.5 py-0.5 rounded bg-slate-800 border border-slate-700 text-[10px] font-bold text-slate-300 shrink-0">v1.6.1</span>
+            <span class="px-1.5 py-0.5 rounded bg-slate-800 border border-slate-700 text-[10px] font-bold text-slate-300 shrink-0">v1.6.2</span>
           <p class="text-[11px] text-slate-400 truncate">多機隊・飛場參數・壓倉最佳化・重心移動</p>
         </div>
       </div>
@@ -618,7 +618,7 @@
     (function () {
       'use strict';
 
-      const APP_VERSION = 'v1.6.1';
+      const APP_VERSION = 'v1.6.2';
       const STORAGE_KEY = 'f3f_cg_app_state_v1';
       const NO_SITE_ID = '__none__';
 
@@ -1378,27 +1378,28 @@
       }
 
       function getSite(ac) {
-        if (!ac.sites || ac.sites.length === 0) {
-          ac.sites = [{ id: uid('site'), group: '預設飛場', name: '一般', targetCG: ac.emptyCG, defaultBallast: 0, lat: '', lon: '', note: '' }];
+        if (!Array.isArray(ac.sites)) {
+          ac.sites = [];
         }
-        if (!ac.selectedSiteId || ac.selectedSiteId === NO_SITE_ID) {
+        const makeNoneSite = () => ({
+          id: NO_SITE_ID,
+          isNone: true,
+          group: '',
+          name: t('無（飛機基本參數）', 'None (Aircraft Base Settings)'),
+          targetCG: Number(ac.emptyCG) || 100,
+          defaultBallast: 0,
+          lat: '',
+          lon: '',
+          note: t('使用飛機空機重心與基本設定參數', 'Using aircraft empty CG and base specifications')
+        });
+        if (ac.sites.length === 0 || !ac.selectedSiteId || ac.selectedSiteId === NO_SITE_ID) {
           ac.selectedSiteId = NO_SITE_ID;
-          return {
-            id: NO_SITE_ID,
-            isNone: true,
-            group: '',
-            name: t('無（飛機基本參數）', 'None (Aircraft Base Settings)'),
-            targetCG: Number(ac.emptyCG) || 100,
-            defaultBallast: 0,
-            lat: '',
-            lon: '',
-            note: t('使用飛機空機重心與基本設定參數', 'Using aircraft empty CG and base specifications')
-          };
+          return makeNoneSite();
         }
         let s = ac.sites.find(x => x.id === ac.selectedSiteId);
         if (!s) {
-          s = ac.sites[0];
-          ac.selectedSiteId = s.id;
+          ac.selectedSiteId = NO_SITE_ID;
+          return makeNoneSite();
         }
         return s;
       }
@@ -1917,70 +1918,83 @@
         renderGliderSvg();
 
         // Grouped Sites Menu & Single Active Site Editor
-        const rawSite = getSite(ac);
-        const activeSite = rawSite.isNone ? ac.sites[0] : rawSite;
-        const activeIdx = ac.sites.findIndex(x => x.id === activeSite.id);
-        const groupMap = new Map();
-        ac.sites.forEach(st => {
-          normalizeSite(st);
-          const g = (st.group || '未分類飛場').trim() || '未分類飛場';
-          if (!groupMap.has(g)) groupMap.set(g, []);
-          groupMap.get(g).push(st);
-        });
-
         const groupTabsEl = document.getElementById('manageSiteGroupTabs');
-        groupTabsEl.innerHTML = Array.from(groupMap.entries()).map(([gName, list]) => {
-          const isCurGroup = (activeSite.group || '未分類飛場').trim() === gName;
-          return `<button type="button" data-site-group-pick="${escapeHtml(gName)}" class="px-2.5 py-1 rounded-lg text-xs font-bold transition ${isCurGroup ? 'bg-blue-600 text-white shadow-xs' : 'bg-slate-200 hover:bg-slate-300 text-slate-700'}">${escapeHtml(gName)} <span class="opacity-75">(${list.length})</span></button>`;
-        }).join('');
-
         const selManageSite = document.getElementById('selectManageSite');
-        selManageSite.innerHTML = buildGroupedSiteOptionsHtml(ac.sites, activeSite.id);
-
-        const s = activeSite;
-        const idx = activeIdx;
         const sitesEl = document.getElementById('manageSitesList');
-        sitesEl.innerHTML = `
-          <div class="sub-card bg-slate-50 rounded-xl border border-slate-200 p-3 space-y-2.5">
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
-              <div>
-                <label class="text-[10px] text-slate-500 block mb-0.5">飛場群組名稱（如：乳姑山、南寮）</label>
-                <input type="text" data-site-field="group" data-site-idx="${idx}" value="${escapeHtml(s.group || '')}" placeholder="飛場名稱" class="input-field w-full rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs font-bold" />
+
+        if (!ac.sites || ac.sites.length === 0) {
+          groupTabsEl.innerHTML = '';
+          selManageSite.innerHTML = `<option value="">${t('（目前無飛場設定）', '(No slopes configured)')}</option>`;
+          selManageSite.disabled = true;
+          sitesEl.innerHTML = `
+            <div class="sub-card bg-slate-50 rounded-xl border border-slate-200 p-4 text-center text-xs text-slate-500 muted-text">
+              ${t('目前沒有飛場設定，飛機將使用基本設定參數。可點擊上方「+ 新增飛場」建立飛場。', 'No slopes configured. Aircraft uses base specs. Tap "+ Add Slope" above to create one.')}
+            </div>
+          `;
+        } else {
+          selManageSite.disabled = false;
+          const rawSite = getSite(ac);
+          const activeSite = rawSite.isNone ? ac.sites[0] : rawSite;
+          const activeIdx = ac.sites.findIndex(x => x.id === activeSite.id);
+          const groupMap = new Map();
+          ac.sites.forEach(st => {
+            normalizeSite(st);
+            const g = (st.group || '未分類飛場').trim() || '未分類飛場';
+            if (!groupMap.has(g)) groupMap.set(g, []);
+            groupMap.get(g).push(st);
+          });
+
+          groupTabsEl.innerHTML = Array.from(groupMap.entries()).map(([gName, list]) => {
+            const isCurGroup = (activeSite.group || '未分類飛場').trim() === gName;
+            return `<button type="button" data-site-group-pick="${escapeHtml(gName)}" class="px-2.5 py-1 rounded-lg text-xs font-bold transition ${isCurGroup ? 'bg-blue-600 text-white shadow-xs' : 'bg-slate-200 hover:bg-slate-300 text-slate-700'}">${escapeHtml(gName)} <span class="opacity-75">(${list.length})</span></button>`;
+          }).join('');
+
+          selManageSite.innerHTML = buildGroupedSiteOptionsHtml(ac.sites, activeSite.id);
+
+          const s = activeSite;
+          const idx = activeIdx;
+          sitesEl.innerHTML = `
+            <div class="sub-card bg-slate-50 rounded-xl border border-slate-200 p-3 space-y-2.5">
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                <div>
+                  <label class="text-[10px] text-slate-500 block mb-0.5">飛場群組名稱（如：乳姑山、南寮）</label>
+                  <input type="text" data-site-field="group" data-site-idx="${idx}" value="${escapeHtml(s.group || '')}" placeholder="飛場名稱" class="input-field w-full rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs font-bold" />
+                </div>
+                <div>
+                  <label class="text-[10px] text-slate-500 block mb-0.5">風況 / 情境名稱（如：微風、強風）</label>
+                  <input type="text" data-site-field="name" data-site-idx="${idx}" value="${escapeHtml(s.name || '')}" placeholder="情境名稱" class="input-field w-full rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs font-semibold" />
+                </div>
               </div>
-              <div>
-                <label class="text-[10px] text-slate-500 block mb-0.5">風況 / 情境名稱（如：微風、強風）</label>
-                <input type="text" data-site-field="name" data-site-idx="${idx}" value="${escapeHtml(s.name || '')}" placeholder="情境名稱" class="input-field w-full rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs font-semibold" />
+              <div class="grid grid-cols-2 gap-2">
+                <div>
+                  <label class="text-[10px] text-slate-500 block mb-0.5">目標重心 CG (mm)</label>
+                  <input type="text" inputmode="decimal" autocomplete="off" spellcheck="false" data-site-field="targetCG" data-site-idx="${idx}" value="${s.targetCG}" class="input-field w-full rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs font-semibold tabular-nums" />
+                </div>
+                <div>
+                  <label class="text-[10px] text-slate-500 block mb-0.5">常用壓倉重量 (g)</label>
+                  <input type="text" inputmode="decimal" autocomplete="off" spellcheck="false" data-site-field="defaultBallast" data-site-idx="${idx}" value="${s.defaultBallast || 0}" class="input-field w-full rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs tabular-nums" />
+                </div>
+              </div>
+              <div class="grid grid-cols-2 sm:grid-cols-3 gap-2">
+                <div>
+                  <label class="text-[10px] text-slate-500 block mb-0.5">緯度 (Lat)</label>
+                  <input type="text" inputmode="decimal" autocomplete="off" spellcheck="false" data-site-field="lat" data-site-idx="${idx}" value="${s.lat !== undefined && s.lat !== '' ? s.lat : ''}" placeholder="24.86843" class="input-field w-full rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs tabular-nums" />
+                </div>
+                <div>
+                  <label class="text-[10px] text-slate-500 block mb-0.5">經度 (Lon)</label>
+                  <input type="text" inputmode="decimal" autocomplete="off" spellcheck="false" data-site-field="lon" data-site-idx="${idx}" value="${s.lon !== undefined && s.lon !== '' ? s.lon : ''}" placeholder="121.18366" class="input-field w-full rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs tabular-nums" />
+                </div>
+                <div class="col-span-2 sm:col-span-1 flex items-end">
+                  <button type="button" data-site-gps="${idx}" class="w-full px-2.5 py-1.5 rounded-lg bg-sky-100 hover:bg-sky-200 text-sky-800 text-xs font-bold transition">📍 帶入目前定位</button>
+                </div>
+              </div>
+              <div class="flex items-center gap-2 pt-0.5">
+                <input type="text" data-site-field="note" data-site-idx="${idx}" value="${escapeHtml(s.note || '')}" placeholder="飛場備註 (風速、舵量提示...)" class="input-field flex-1 rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs" />
+                <button type="button" data-site-del="${idx}" class="px-3 py-1.5 rounded-lg bg-rose-100 hover:bg-rose-200 text-rose-700 text-xs font-bold shrink-0">刪除</button>
               </div>
             </div>
-            <div class="grid grid-cols-2 gap-2">
-              <div>
-                <label class="text-[10px] text-slate-500 block mb-0.5">目標重心 CG (mm)</label>
-                <input type="text" inputmode="decimal" autocomplete="off" spellcheck="false" data-site-field="targetCG" data-site-idx="${idx}" value="${s.targetCG}" class="input-field w-full rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs font-semibold tabular-nums" />
-              </div>
-              <div>
-                <label class="text-[10px] text-slate-500 block mb-0.5">常用壓倉重量 (g)</label>
-                <input type="text" inputmode="decimal" autocomplete="off" spellcheck="false" data-site-field="defaultBallast" data-site-idx="${idx}" value="${s.defaultBallast || 0}" class="input-field w-full rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs tabular-nums" />
-              </div>
-            </div>
-            <div class="grid grid-cols-2 sm:grid-cols-3 gap-2">
-              <div>
-                <label class="text-[10px] text-slate-500 block mb-0.5">緯度 (Lat)</label>
-                <input type="text" inputmode="decimal" autocomplete="off" spellcheck="false" data-site-field="lat" data-site-idx="${idx}" value="${s.lat !== undefined && s.lat !== '' ? s.lat : ''}" placeholder="24.86843" class="input-field w-full rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs tabular-nums" />
-              </div>
-              <div>
-                <label class="text-[10px] text-slate-500 block mb-0.5">經度 (Lon)</label>
-                <input type="text" inputmode="decimal" autocomplete="off" spellcheck="false" data-site-field="lon" data-site-idx="${idx}" value="${s.lon !== undefined && s.lon !== '' ? s.lon : ''}" placeholder="121.18366" class="input-field w-full rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs tabular-nums" />
-              </div>
-              <div class="col-span-2 sm:col-span-1 flex items-end">
-                <button type="button" data-site-gps="${idx}" class="w-full px-2.5 py-1.5 rounded-lg bg-sky-100 hover:bg-sky-200 text-sky-800 text-xs font-bold transition">📍 帶入目前定位</button>
-              </div>
-            </div>
-            <div class="flex items-center gap-2 pt-0.5">
-              <input type="text" data-site-field="note" data-site-idx="${idx}" value="${escapeHtml(s.note || '')}" placeholder="飛場備註 (風速、舵量提示...)" class="input-field flex-1 rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs" />
-              <button type="button" data-site-del="${idx}" class="px-3 py-1.5 rounded-lg bg-rose-100 hover:bg-rose-200 text-rose-700 text-xs font-bold shrink-0 disabled:opacity-40" ${ac.sites.length <= 1 ? 'disabled' : ''}>刪除</button>
-            </div>
-          </div>
-        `;
+          `;
+        }
 
         // Chambers
         const chEl = document.getElementById('manageChambersList');
@@ -3058,15 +3072,16 @@
         const delBtn = e.target.closest('[data-site-del]');
         if (!delBtn) return;
         const ac = getAircraft();
-        if (ac.sites.length <= 1) return;
         const idx = Number(delBtn.dataset.siteDel);
+        if (isNaN(idx) || idx < 0 || idx >= ac.sites.length) return;
         ac.sites.splice(idx, 1);
         if (ac.selectedSiteId !== NO_SITE_ID && !ac.sites.find(s => s.id === ac.selectedSiteId)) {
           ac.selectedSiteId = NO_SITE_ID;
         }
         saveState();
         renderAll();
-        showToast('已刪除飛場');
+        fetchSiteWind(false);
+        showToast(t('已刪除飛場', 'Slope deleted'));
       });
 
       // Manage Chambers
