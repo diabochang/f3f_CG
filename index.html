@@ -6,6 +6,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="F3F CG" />
+  <meta name="theme-color" content="#0f172a" />
   <link rel="manifest" href="./manifest.json" />
   <link rel="icon" type="image/svg+xml" href="./icons/icon.svg" />
   <link rel="apple-touch-icon" href="./icons/icon-192.png" />
@@ -16,7 +17,15 @@
     body {
       font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans TC", sans-serif;
       -webkit-tap-highlight-color: transparent;
-      padding-bottom: env(safe-area-inset-bottom);
+      padding-bottom: env(safe-area-inset-bottom, 0px);
+    }
+    .safe-top {
+      padding-top: constant(safe-area-inset-top);
+      padding-top: env(safe-area-inset-top, 0px);
+    }
+    .safe-bottom {
+      padding-bottom: constant(safe-area-inset-bottom);
+      padding-bottom: env(safe-area-inset-bottom, 0px);
     }
     .tabular-nums { font-variant-numeric: tabular-nums; }
     input[type="range"] {
@@ -62,7 +71,7 @@
 <body class="bg-slate-100 text-slate-900 min-h-screen flex flex-col">
 
   <!-- Top Header -->
-  <header class="bg-slate-900 text-white sticky top-0 z-30 shadow-md">
+  <header class="bg-slate-900 text-white sticky top-0 z-30 shadow-md safe-top">
     <div class="max-w-4xl mx-auto px-3 sm:px-5 py-3 flex items-center justify-between gap-2">
       <div class="flex items-center gap-2.5 min-w-0">
         <div class="w-9 h-9 rounded-xl bg-blue-600 flex items-center justify-center shrink-0 shadow-inner">
@@ -72,7 +81,7 @@
         </div>
         <div class="min-w-0">
           <h1 class="text-base sm:text-lg font-bold tracking-tight truncate">F3F CG &amp; 壓倉計算器</h1>
-            <span class="px-1.5 py-0.5 rounded bg-slate-800 border border-slate-700 text-[10px] font-bold text-slate-300 shrink-0">v1.6.0</span>
+            <span class="px-1.5 py-0.5 rounded bg-slate-800 border border-slate-700 text-[10px] font-bold text-slate-300 shrink-0">v1.6.1</span>
           <p class="text-[11px] text-slate-400 truncate">多機隊・飛場參數・壓倉最佳化・重心移動</p>
         </div>
       </div>
@@ -563,7 +572,7 @@
   </main>
 
   <!-- Mobile Bottom Navigation Bar -->
-  <nav class="sm:hidden bottom-nav fixed bottom-0 inset-x-0 bg-white border-t border-slate-200 z-30 shadow-lg">
+  <nav class="sm:hidden bottom-nav safe-bottom fixed bottom-0 inset-x-0 bg-white border-t border-slate-200 z-30 shadow-lg">
     <div class="grid grid-cols-5">
       <button type="button" data-tab="manual" class="mob-tab-btn py-2.5 flex flex-col items-center gap-0.5 text-[11px] font-semibold">
         <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
@@ -609,7 +618,7 @@
     (function () {
       'use strict';
 
-      const APP_VERSION = 'v1.6.0';
+      const APP_VERSION = 'v1.6.1';
       const STORAGE_KEY = 'f3f_cg_app_state_v1';
       const NO_SITE_ID = '__none__';
 
