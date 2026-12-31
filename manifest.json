@@ -1,0 +1,25 @@
+{
+  "name": "F3F 滑翔機 CG 與壓倉計算器",
+  "short_name": "F3F CG",
+  "description": "F3F / F3B 滑翔機多機隊 CG 計算、飛場即時風況與壓倉最佳化工具",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#0f172a",
+  "theme_color": "#0f172a",
+  "icons": [
+    {
+      "src": "./icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "./icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

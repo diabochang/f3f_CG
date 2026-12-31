@@ -1,0 +1,3205 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="F3F CG" />
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="./icons/icon.svg" />
+  <link rel="apple-touch-icon" href="./icons/icon-192.png" />
+  <title>F3F 滑翔機 CG 與壓倉最佳化計算器</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans TC", sans-serif;
+      -webkit-tap-highlight-color: transparent;
+      padding-bottom: env(safe-area-inset-bottom);
+    }
+    .tabular-nums { font-variant-numeric: tabular-nums; }
+    input[type="range"] {
+      accent-color: #2563eb;
+    }
+    .dark-mode {
+      background-color: #0f172a;
+      color: #f1f5f9;
+    }
+    .dark-mode .card {
+      background-color: #1e293b;
+      border-color: #334155;
+      color: #f1f5f9;
+    }
+    .dark-mode .sub-card {
+      background-color: #0f172a;
+      border-color: #334155;
+    }
+    .dark-mode .input-field {
+      background-color: #0f172a;
+      border-color: #475569;
+      color: #f8fafc;
+    }
+    .dark-mode .muted-text {
+      color: #94a3b8;
+    }
+    .dark-mode .dark-wind-title {
+      color: #f1f5f9;
+    }
+    .dark-mode .bottom-nav {
+      background-color: #1e293b;
+      border-color: #334155;
+    }
+    .fade-in {
+      animation: fadeIn 0.18s ease-out;
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+  </style>
+</head>
+<body class="bg-slate-100 text-slate-900 min-h-screen flex flex-col">
+
+  <!-- Top Header -->
+  <header class="bg-slate-900 text-white sticky top-0 z-30 shadow-md">
+    <div class="max-w-4xl mx-auto px-3 sm:px-5 py-3 flex items-center justify-between gap-2">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <div class="w-9 h-9 rounded-xl bg-blue-600 flex items-center justify-center shrink-0 shadow-inner">
+          <svg class="w-5 h-5 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 2L14 10L22 12L14 14L12 22L10 14L2 12L10 10L12 2Z" />
+          </svg>
+        </div>
+        <div class="min-w-0">
+          <h1 class="text-base sm:text-lg font-bold tracking-tight truncate">F3F CG &amp; 壓倉計算器</h1>
+            <span class="px-1.5 py-0.5 rounded bg-slate-800 border border-slate-700 text-[10px] font-bold text-slate-300 shrink-0">v1.6.0</span>
+          <p class="text-[11px] text-slate-400 truncate">多機隊・飛場參數・壓倉最佳化・重心移動</p>
+        </div>
+      </div>
+      <div class="flex items-center gap-2 shrink-0">
+        <button id="btnToggleLang" type="button" title="切換中/英文 / Switch Language" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold border border-slate-700 transition">EN</button>
+        <button id="btnToggleTheme" type="button" title="切換日/夜間模式" class="p-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 transition">
+          <svg id="iconSun" class="w-4 h-4 hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="5"/><path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/></svg>
+          <svg id="iconMoon" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+        </button>
+      </div>
+    </div>
+
+    <!-- Aircraft & Slope Selector Bar -->
+    <div class="bg-slate-800/95 border-t border-slate-700/80">
+      <div class="max-w-4xl mx-auto px-3 sm:px-5 py-2.5 grid grid-cols-1 sm:grid-cols-2 gap-2">
+        <div class="flex items-center gap-2">
+          <label for="selectAircraft" class="text-xs font-semibold text-slate-400 shrink-0 w-10">飛機</label>
+          <select id="selectAircraft" class="flex-1 bg-slate-900 text-white text-sm font-medium rounded-lg px-2.5 py-1.5 border border-slate-700 focus:outline-none focus:border-blue-500 min-w-0"></select>
+        </div>
+        <div class="flex items-center gap-2">
+          <label for="selectSite" class="text-xs font-semibold text-slate-400 shrink-0 w-10">飛場</label>
+          <select id="selectSite" class="flex-1 bg-slate-900 text-white text-sm font-medium rounded-lg px-2.5 py-1.5 border border-slate-700 focus:outline-none focus:border-blue-500 min-w-0"></select>
+        </div>
+      </div>
+      <!-- Sticky Top Site & Live Weather Summary Bar -->
+      <div class="border-t border-slate-700/60 bg-slate-900/75">
+        <div class="max-w-4xl mx-auto px-3 sm:px-5 py-1.5 flex flex-wrap items-center justify-between gap-2 text-[11px] sm:text-xs">
+          <div class="flex flex-wrap items-center gap-x-2 gap-y-1 min-w-0">
+            <span id="headerSiteName" class="font-bold text-sky-300 shrink-0">即時天氣／風況</span>
+            <span id="headerWeatherSummary" class="text-slate-200 tabular-nums">載入天氣與風況中...</span>
+          </div>
+          <div class="flex items-center gap-1.5 shrink-0">
+            <a id="linkWindyHeader" href="https://www.windy.com/" target="_blank" rel="noopener noreferrer" class="hidden px-2 py-0.5 rounded bg-sky-900/80 hover:bg-sky-800 text-sky-200 border border-sky-700/80 text-[11px] font-semibold transition">Windy</a>
+            <button id="btnRefreshWindHeader" type="button" class="px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-[11px] font-semibold transition">↻ 更新</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Desktop Navigation Tabs -->
+  <nav class="hidden sm:block bg-white border-b border-slate-200 sticky top-[148px] z-20 card">
+    <div class="max-w-4xl mx-auto px-5 flex gap-1">
+      <button type="button" data-tab="manual" class="tab-btn px-4 py-3 text-sm font-semibold border-b-2 transition">手動壓倉</button>
+      <button type="button" data-tab="optimize" class="tab-btn px-4 py-3 text-sm font-semibold border-b-2 transition">維持重心</button>
+      <button type="button" data-tab="shift" class="tab-btn px-4 py-3 text-sm font-semibold border-b-2 transition">移動重心</button>
+      <button type="button" data-tab="forecast" class="tab-btn px-4 py-3 text-sm font-semibold border-b-2 transition">風況預測</button>
+      <button type="button" data-tab="manage" class="tab-btn px-4 py-3 text-sm font-semibold border-b-2 transition">機隊與飛場設定</button>
+    </div>
+  </nav>
+
+  <!-- Main Content -->
+  <main class="flex-1 max-w-4xl w-full mx-auto px-3 sm:px-5 py-4 pb-24 sm:pb-10 space-y-4">
+
+    <!-- Live Summary Dashboard (Always Visible on Manual / Optimize / Shift) -->
+    <section id="liveSummaryCard" class="card bg-white rounded-2xl border border-slate-200 shadow-sm p-3.5 sm:p-4">
+      <!-- Top Flying Site + Live Wind & Weather Banner -->
+      <div id="windInfoBar" class="sub-card bg-slate-50 rounded-xl border border-slate-200/80 p-2.5 sm:p-3 mb-3 space-y-2">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="flex flex-wrap items-center gap-2 min-w-0">
+            <span id="summarySiteBadge" class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold bg-blue-100 text-blue-800 truncate"></span>
+            <span id="summarySiteNote" class="text-xs text-slate-500 muted-text truncate"></span>
+          </div>
+          <div class="flex items-center gap-1.5 shrink-0">
+            <a id="linkWindy" href="https://www.windy.com/" target="_blank" rel="noopener noreferrer" class="hidden px-2 py-1 rounded-lg bg-sky-50 hover:bg-sky-100 text-sky-700 border border-sky-200 text-[11px] font-bold transition">Windy</a>
+            <button id="btnRefreshWind" type="button" class="px-2 py-1 rounded-lg bg-white hover:bg-slate-100 border border-slate-300 text-slate-700 text-[11px] font-bold transition">↻ 更新風況</button>
+            <button id="btnClearBallast" type="button" class="text-[11px] font-bold px-2.5 py-1 rounded-lg bg-slate-200 hover:bg-slate-300 text-slate-700 transition">清空壓倉</button>
+          </div>
+        </div>
+        <div class="flex items-center gap-2.5 pt-1.5 border-t border-slate-200/70 text-xs">
+          <div id="windCompassBox" class="w-8 h-8 rounded-full bg-sky-100 text-sky-700 flex items-center justify-center shrink-0 border border-sky-200">
+            <svg id="windArrowSvg" class="w-4 h-4 transition-transform duration-300" viewBox="0 0 24 24" fill="currentColor">
+              <path d="M12 2L19 21L12 17L5 21L12 2Z" />
+            </svg>
+          </div>
+          <div class="min-w-0 flex-1">
+            <div class="flex flex-wrap items-center gap-1.5">
+              <span id="windWeatherBadge" class="font-bold text-slate-800 dark-wind-title">天氣查詢中</span>
+              <span id="windSpeedBadge" class="px-2 py-0.5 rounded-full bg-sky-100 text-sky-800 font-bold tabular-nums">-- m/s</span>
+              <span id="windGustText" class="text-slate-600 muted-text tabular-nums"></span>
+              <span id="windDirText" class="font-semibold text-slate-700 muted-text tabular-nums"></span>
+            </div>
+            <div id="windMetaText" class="text-[11px] text-slate-500 muted-text truncate mt-0.5">載入飛場風況中...</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+        <div class="sub-card bg-slate-50 rounded-xl p-2.5 border border-slate-200/80">
+          <div class="text-[11px] font-medium text-slate-500 muted-text">目前重心 (CG)</div>
+          <div class="text-xl sm:text-2xl font-extrabold tabular-nums mt-0.5"><span id="statCurrentCG">--</span><span class="text-xs font-normal ml-0.5">mm</span></div>
+          <div id="statCGDelta" class="text-xs font-semibold tabular-nums mt-0.5">--</div>
+        </div>
+        <div class="sub-card bg-slate-50 rounded-xl p-2.5 border border-slate-200/80">
+          <div class="text-[11px] font-medium text-slate-500 muted-text">飛場目標 CG</div>
+          <div class="text-xl sm:text-2xl font-extrabold tabular-nums text-blue-600 mt-0.5"><span id="statTargetCG">--</span><span class="text-xs font-normal ml-0.5">mm</span></div>
+          <div class="text-[11px] text-slate-500 muted-text tabular-nums mt-0.5">空機 <span id="statEmptyCG">--</span> mm</div>
+        </div>
+        <div class="sub-card bg-slate-50 rounded-xl p-2.5 border border-slate-200/80">
+          <div class="text-[11px] font-medium text-slate-500 muted-text">總起飛重量</div>
+          <div class="text-xl sm:text-2xl font-extrabold tabular-nums mt-0.5"><span id="statTotalWeight">--</span><span class="text-xs font-normal ml-0.5">g</span></div>
+          <div class="text-xs font-semibold text-amber-600 tabular-nums mt-0.5">壓倉 +<span id="statBallastWeight">0</span> g</div>
+        </div>
+        <div class="sub-card bg-slate-50 rounded-xl p-2.5 border border-slate-200/80">
+          <div class="text-[11px] font-medium text-slate-500 muted-text">翼載 (FAI ≤ 75)</div>
+          <div class="text-xl sm:text-2xl font-extrabold tabular-nums mt-0.5"><span id="statWingLoading">--</span><span class="text-xs font-normal ml-0.5">g/dm²</span></div>
+          <div id="statWingLoadingStatus" class="text-[11px] font-semibold mt-0.5">--</div>
+        </div>
+      </div>
+
+      <!-- CG Visual Scale Bar & Lateral Balance -->
+      <div class="mt-3.5 pt-3 border-t border-slate-200/70 space-y-2">
+        <div>
+          <div class="flex justify-between text-[11px] font-medium text-slate-500 muted-text mb-1">
+            <span>偏前 (機頭重)</span>
+            <span id="cgTrimHint" class="text-slate-600 muted-text"></span>
+            <span>偏後 (機尾重)</span>
+          </div>
+          <div class="relative h-3 bg-slate-200 rounded-full overflow-hidden">
+            <div class="absolute inset-y-0 left-1/2 w-0.5 bg-emerald-600 z-10"></div>
+            <div class="absolute inset-y-0 left-[45%] right-[45%] bg-emerald-200/60"></div>
+            <div id="cgGaugeMarker" class="absolute top-0 bottom-0 w-3 -ml-1.5 rounded-full bg-blue-600 shadow transition-all duration-200" style="left: 50%;"></div>
+          </div>
+        </div>
+        <div class="flex flex-wrap items-center justify-between gap-2 text-xs pt-1">
+          <span class="text-slate-500 muted-text font-medium">左右翼壓倉重量：<strong id="statLRWeights" class="text-slate-800 dark-wind-title tabular-nums">左 0g / 右 0g</strong></span>
+          <span id="statLRBalanceBadge" class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800 tabular-nums">左右平衡 (0g)</span>
+        </div>
+      </div>
+
+
+    </section>
+
+    <!-- TAB 1: MANUAL BALLAST -->
+    <section id="view-manual" class="space-y-4 fade-in">
+      <!-- Top-down Glider Ballast SVG -->
+      <div class="card bg-white rounded-2xl border border-slate-200 shadow-sm p-3.5 sm:p-4">
+        <div class="flex items-center justify-between mb-2">
+          <h2 class="text-sm font-bold">壓倉視覺配置圖</h2>
+          <span class="text-[11px] text-slate-500 muted-text">綠色虛線 = 目標 CG・藍線 = 目前 CG</span>
+        </div>
+        <div class="w-full overflow-hidden rounded-xl bg-slate-900 p-2">
+          <svg id="gliderSvg" viewBox="0 0 600 320" class="w-full h-auto max-h-80"></svg>
+        </div>
+      </div>
+
+      <!-- Chambers Stepper List -->
+      <div class="card bg-white rounded-2xl border border-slate-200 shadow-sm p-3.5 sm:p-4">
+        <div class="flex items-center justify-between mb-3">
+          <h2 class="text-sm font-bold">各壓倉位置與塊數</h2>
+          <span class="text-xs text-slate-500 muted-text">點擊 +/- 調整塊數</span>
+        </div>
+        <div id="manualChambersList" class="space-y-2.5"></div>
+      </div>
+    </section>
+
+    <!-- TAB 2: OPTIMIZE BALLAST (KEEP CG CONSTANT) -->
+    <section id="view-optimize" class="hidden space-y-4 fade-in">
+      <div class="card bg-white rounded-2xl border border-slate-200 shadow-sm p-4 space-y-4">
+        <div>
+          <h2 class="text-base font-bold">維持相同 CG 的壓倉最佳化</h2>
+          <p class="text-xs text-slate-500 muted-text mt-0.5">輸入想要的壓倉重量或總重，系統自動搜尋各艙最佳塊數組合，讓重心精準維持在飛場目標 CG。</p>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label for="optTargetCG" class="block text-xs font-semibold mb-1">目標 CG (mm，預設帶入飛場設定)</label>
+            <input id="optTargetCG" type="text" inputmode="decimal" autocomplete="off" spellcheck="false" class="input-field w-full rounded-xl border border-slate-300 px-3 py-2 text-sm font-semibold tabular-nums focus:outline-none focus:border-blue-500" />
+          </div>
+          <div>
+            <div class="flex items-center justify-between mb-1">
+              <label for="optTargetWeight" class="text-xs font-semibold" id="optWeightLabel">目標壓倉重量 (g)</label>
+              <button id="btnToggleWeightMode" type="button" class="text-[11px] font-semibold text-blue-600 hover:underline">切換為輸入總重</button>
+            </div>
+            <input id="optTargetWeight" type="text" inputmode="decimal" autocomplete="off" spellcheck="false" class="input-field w-full rounded-xl border border-slate-300 px-3 py-2 text-sm font-semibold tabular-nums focus:outline-none focus:border-blue-500" />
+          </div>
+        </div>
+
+        <!-- Quick Weight Presets & Slider -->
+        <div>
+          <div class="flex justify-between text-xs text-slate-500 muted-text mb-1">
+            <span>快速拖曳壓倉量</span>
+            <span id="optMaxCapLabel" class="tabular-nums">最大可壓倉: -- g</span>
+          </div>
+          <input id="optWeightSlider" type="range" min="0" max="2000" step="20" value="0" class="w-full" />
+          <div id="optQuickChips" class="flex flex-wrap gap-1.5 mt-2"></div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label for="optWeightTol" class="block text-xs font-semibold mb-1">允許重量誤差 (±g)</label>
+            <select id="optWeightTol" class="input-field w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:border-blue-500">
+              <option value="50">±50 g (嚴格重量)</option>
+              <option value="100" selected>±100 g (平衡推薦)</option>
+              <option value="200">±200 g (優先找最準 CG)</option>
+              <option value="400">±400 g (寬鬆重量)</option>
+            </select>
+          </div>
+          <div>
+            <label for="optStrategy" class="block text-xs font-semibold mb-1">最佳化排序偏好</label>
+            <select id="optStrategy" class="input-field w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:border-blue-500">
+              <option value="cg_first" selected>CG 最精準優先</option>
+              <option value="joiner_first">Joiner 優先 (降低滾轉慣量)</option>
+              <option value="weight_first">重量最接近優先</option>
+            </select>
+          </div>
+          <div class="sm:col-span-2">
+            <label for="optSymmetryMode" class="block text-xs font-semibold mb-1">左右壓倉搭配模式</label>
+            <select id="optSymmetryMode" class="input-field w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:border-blue-500">
+              <option value="asym_balanced" selected>左右自由交錯（允許左 J1 + 右 W1，自動平衡左右重）</option>
+              <option value="asym_free">左右完全自由（不限制左右重量差，追求極致 CG）</option>
+              <option value="strict_pair">嚴格左右成對（每艙左 = 右）</option>
+            </select>
+          </div>
+        </div>
+
+        <button id="btnRunOptimize" type="button" class="w-full py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 active:scale-[0.99] text-white font-bold text-sm shadow-sm transition">計算最佳壓倉組合</button>
+      </div>
+
+      <div id="optResultsContainer" class="space-y-2.5"></div>
+    </section>
+
+    <!-- TAB 3: SHIFT CG SOLVER -->
+    <section id="view-shift" class="hidden space-y-4 fade-in">
+      <div class="card bg-white rounded-2xl border border-slate-200 shadow-sm p-4 space-y-4">
+        <div>
+          <h2 class="text-base font-bold">重心移動壓倉計算</h2>
+          <p class="text-xs text-slate-500 muted-text mt-0.5">想把重心前移（抗強風）或後移（增靈敏度）到指定位置？系統幫你算出要怎麼壓倉或微調現有壓倉。</p>
+        </div>
+
+        <!-- Mode Toggle -->
+        <div class="grid grid-cols-2 gap-2 p-1 rounded-xl bg-slate-100 sub-card">
+          <button id="btnShiftModeCurrent" type="button" class="py-2 rounded-lg text-xs sm:text-sm font-bold transition">從目前壓倉微調</button>
+          <button id="btnShiftModeEmpty" type="button" class="py-2 rounded-lg text-xs sm:text-sm font-bold transition">從空機重新壓倉</button>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label for="shiftTargetCG" class="block text-xs font-semibold mb-1">想移動到的新重心位置 (mm)</label>
+            <input id="shiftTargetCG" type="text" inputmode="decimal" autocomplete="off" spellcheck="false" class="input-field w-full rounded-xl border border-slate-300 px-3 py-2 text-sm font-semibold tabular-nums focus:outline-none focus:border-blue-500" />
+            <div class="flex flex-wrap gap-1.5 mt-2">
+              <button type="button" data-cg-offset="-2" class="cg-offset-btn px-2 py-1 text-xs font-semibold rounded-lg bg-slate-200 hover:bg-slate-300 text-slate-800">-2.0</button>
+              <button type="button" data-cg-offset="-1" class="cg-offset-btn px-2 py-1 text-xs font-semibold rounded-lg bg-slate-200 hover:bg-slate-300 text-slate-800">-1.0</button>
+              <button type="button" data-cg-offset="-0.5" class="cg-offset-btn px-2 py-1 text-xs font-semibold rounded-lg bg-slate-200 hover:bg-slate-300 text-slate-800">-0.5</button>
+              <button type="button" data-cg-offset="0.5" class="cg-offset-btn px-2 py-1 text-xs font-semibold rounded-lg bg-slate-200 hover:bg-slate-300 text-slate-800">+0.5</button>
+              <button type="button" data-cg-offset="1" class="cg-offset-btn px-2 py-1 text-xs font-semibold rounded-lg bg-slate-200 hover:bg-slate-300 text-slate-800">+1.0</button>
+              <button type="button" data-cg-offset="2" class="cg-offset-btn px-2 py-1 text-xs font-semibold rounded-lg bg-slate-200 hover:bg-slate-300 text-slate-800">+2.0</button>
+            </div>
+          </div>
+          <div>
+            <label for="shiftConstraint" class="block text-xs font-semibold mb-1">配重條件</label>
+            <select id="shiftConstraint" class="input-field w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:border-blue-500">
+              <option value="min_change" selected>最少變動 / 最小額外重量</option>
+              <option value="nose_only">只動機頭微調 (固定機翼/Joiner 壓倉)</option>
+              <option value="keep_weight">盡量維持目前總重 (±150g)</option>
+              <option value="target_weight">同時達到指定壓倉重量</option>
+              <option value="pure_cg">不限重量，CG 最精準優先</option>
+            </select>
+            <div id="shiftWeightBox" class="hidden mt-2">
+              <input id="shiftDesiredBallast" type="text" inputmode="decimal" autocomplete="off" spellcheck="false" placeholder="指定壓倉重量 (g)" class="input-field w-full rounded-xl border border-slate-300 px-3 py-1.5 text-sm tabular-nums focus:outline-none focus:border-blue-500" />
+            </div>
+          </div>
+        </div>
+
+        <div>
+          <label for="shiftSymmetryMode" class="block text-xs font-semibold mb-1">左右壓倉搭配模式</label>
+          <select id="shiftSymmetryMode" class="input-field w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:border-blue-500">
+            <option value="asym_balanced" selected>左右自由交錯（允許左 J1 + 右 W1，自動平衡左右重）</option>
+            <option value="asym_free">左右完全自由（不限制左右重量差，追求極致 CG）</option>
+            <option value="strict_pair">嚴格左右成對（每艙左 = 右）</option>
+          </select>
+        </div>
+
+        <button id="btnRunShift" type="button" class="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 active:scale-[0.99] text-white font-bold text-sm shadow-sm transition">計算重心移動方案</button>
+      </div>
+
+      <div id="shiftResultsContainer" class="space-y-2.5"></div>
+    </section>
+
+    <!-- TAB: 7-DAY WIND FORECAST ACROSS SITES -->
+    <section id="view-forecast" class="hidden space-y-4 fade-in">
+      <div class="card bg-white rounded-2xl border border-slate-200 shadow-sm p-4 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 class="text-base font-bold">各飛場風況預測 (<span id="forecastDaysBadge">7 天</span>)</h2>
+            <p class="text-xs text-slate-500 muted-text mt-0.5">自動彙整所有已設定經緯度的飛場（每列一個飛場），顯示每日最大風速、陣風、主風向與天氣。可切換 7 / 10 / 14 天，手機可左右滑動查看。</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2 shrink-0">
+            <select id="forecastDaysSelect" class="input-field rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs font-semibold">
+              <option value="7" selected>7 天</option>
+              <option value="10">10 天</option>
+              <option value="14">14 天</option>
+            </select>
+            <select id="forecastScopeSelect" class="input-field rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs font-semibold">
+              <option value="all" selected>全部機隊飛場</option>
+              <option value="current">僅目前飛機飛場</option>
+            </select>
+            <button id="btnRefreshForecast" type="button" class="px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold transition">↻ 更新預報</button>
+          </div>
+        </div>
+
+        <!-- Wind Speed Legend -->
+        <div class="flex flex-wrap items-center gap-2 text-[11px] text-slate-600 muted-text">
+          <span class="font-semibold">F3F 風速參考：</span>
+          <span class="px-2 py-0.5 rounded-full bg-slate-100 text-slate-700 font-semibold">&lt;4 m/s 微風</span>
+          <span class="px-2 py-0.5 rounded-full bg-sky-100 text-sky-800 font-semibold">4–7 m/s 輕中風</span>
+          <span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 font-semibold">7–12 m/s 絕佳坡風</span>
+          <span class="px-2 py-0.5 rounded-full bg-rose-100 text-rose-800 font-semibold">12+ m/s 強風重壓倉</span>
+        </div>
+
+        <!-- Add Custom Forecast-Only Site -->
+        <div class="sub-card bg-slate-50 rounded-xl border border-slate-200 p-3 space-y-2">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <span class="text-xs font-bold text-slate-700">新增獨立預報飛場（不影響飛機飛場設定）</span>
+            <button id="btnCustomForecastGps" type="button" class="px-2.5 py-1 rounded-lg bg-slate-200 hover:bg-slate-300 text-slate-800 text-[11px] font-bold transition">📍 帶入目前位置</button>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-12 gap-2">
+            <div class="sm:col-span-4">
+              <input id="inputCustomForecastName" type="text" placeholder="飛場名稱（如：南寮海堤、鼻頭角）" class="input-field w-full rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs font-semibold" />
+            </div>
+            <div class="sm:col-span-3">
+              <input id="inputCustomForecastLat" type="text" inputmode="decimal" autocomplete="off" spellcheck="false" placeholder="緯度 Lat（如 24.849）" class="input-field w-full rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs tabular-nums" />
+            </div>
+            <div class="sm:col-span-3">
+              <input id="inputCustomForecastLon" type="text" inputmode="decimal" autocomplete="off" spellcheck="false" placeholder="經度 Lon（如 120.921）" class="input-field w-full rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs tabular-nums" />
+            </div>
+            <div class="sm:col-span-2">
+              <button id="btnAddCustomForecastSite" type="button" class="w-full px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold transition">+ 加入預測</button>
+            </div>
+          </div>
+        </div>
+
+        <div id="forecastTableContainer" class="overflow-x-auto -mx-1 px-1"></div>
+      </div>
+    </section>
+
+    <!-- TAB 4: FLEET, CHAMBERS & SITES MANAGEMENT -->
+    <section id="view-manage" class="hidden space-y-4 fade-in">
+      <!-- Aircraft Basic Info -->
+      <div class="card bg-white rounded-2xl border border-slate-200 shadow-sm p-4 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <h2 class="text-base font-bold">目前飛機基本參數</h2>
+          <div class="flex flex-wrap gap-1.5">
+            <button id="btnAddAircraft" type="button" class="px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold transition">+ 新增飛機</button>
+            <button id="btnDuplicateAircraft" type="button" class="px-3 py-1.5 rounded-lg bg-slate-200 hover:bg-slate-300 text-slate-800 text-xs font-bold transition">複製此機</button>
+            <button id="btnDeleteAircraft" type="button" class="px-3 py-1.5 rounded-lg bg-rose-100 hover:bg-rose-200 text-rose-700 text-xs font-bold transition">刪除此機</button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label for="editPlaneName" class="block text-xs font-semibold mb-1">飛機名稱</label>
+            <input id="editPlaneName" type="text" class="input-field w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:border-blue-500" />
+          </div>
+          <div>
+            <label for="editPlaneArea" class="block text-xs font-semibold mb-1">翼面積 (dm²，用於計算翼載)</label>
+            <input id="editPlaneArea" type="text" inputmode="decimal" autocomplete="off" spellcheck="false" class="input-field w-full rounded-xl border border-slate-300 px-3 py-2 text-sm tabular-nums focus:outline-none focus:border-blue-500" />
+          </div>
+          <div>
+            <label for="editPlaneEmptyWeight" class="block text-xs font-semibold mb-1">空機起飛重量 (g)</label>
+            <input id="editPlaneEmptyWeight" type="text" inputmode="decimal" autocomplete="off" spellcheck="false" class="input-field w-full rounded-xl border border-slate-300 px-3 py-2 text-sm tabular-nums focus:outline-none focus:border-blue-500" />
+          </div>
+          <div>
+            <label for="editPlaneEmptyCG" class="block text-xs font-semibold mb-1">空機重心 CG (mm，距翼前緣 LE)</label>
+            <input id="editPlaneEmptyCG" type="text" inputmode="decimal" autocomplete="off" spellcheck="false" class="input-field w-full rounded-xl border border-slate-300 px-3 py-2 text-sm tabular-nums focus:outline-none focus:border-blue-500" />
+          </div>
+        </div>
+        <div class="flex justify-end">
+          <button id="btnSavePlaneBasics" type="button" class="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold transition">儲存飛機基本資料</button>
+        </div>
+      </div>
+
+      <!-- Aircraft Visual Silhouette & Local Custom Top-View Image -->
+      <div class="card bg-white rounded-2xl border border-slate-200 shadow-sm p-4 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 class="text-base font-bold">機體俯視圖與壓倉預覽</h2>
+            <p class="text-xs text-slate-500 muted-text">預設採用 Weberschock Device 官方比例俯視輪廓（通用不限尾翼形式），也可從相簿上傳本機照片疊合對齊。</p>
+          </div>
+        </div>
+
+        <!-- Live Mini Preview for LE Alignment -->
+        <div class="w-full overflow-hidden rounded-xl bg-slate-900 p-2">
+          <svg id="manageGliderPreviewSvg" viewBox="0 0 600 320" class="w-full h-auto max-h-72"></svg>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold mb-1">自訂本機底圖（選填，不影響預設官方俯視圖）</label>
+          <div class="flex gap-2">
+            <label class="flex-1 text-center px-3 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold transition cursor-pointer">
+              從相簿 / 檔案選擇圖片
+              <input id="inputPlaneImageFile" type="file" accept="image/*" class="hidden" />
+            </label>
+            <button id="btnClearPlaneImage" type="button" class="px-3 py-2 rounded-xl bg-rose-100 hover:bg-rose-200 text-rose-700 text-xs font-bold transition">恢復預設圖</button>
+          </div>
+        </div>
+
+        <!-- Alignment Sliders -->
+        <div class="sub-card bg-slate-50 rounded-xl border border-slate-200 p-3 grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <div class="flex justify-between text-xs font-semibold mb-1">
+              <span>底圖縮放比例</span>
+              <span id="valImgScale" class="tabular-nums text-blue-600">100%</span>
+            </div>
+            <input id="sliderImgScale" type="range" min="40" max="220" step="2" value="100" class="w-full" />
+          </div>
+          <div>
+            <div class="flex justify-between text-xs font-semibold mb-1">
+              <span>上下微調（對齊 LE 0mm）</span>
+              <span id="valImgOffsetY" class="tabular-nums text-blue-600">0 px</span>
+            </div>
+            <input id="sliderImgOffsetY" type="range" min="-80" max="80" step="1" value="0" class="w-full" />
+          </div>
+          <div>
+            <div class="flex justify-between text-xs font-semibold mb-1">
+              <span>底圖透明度</span>
+              <span id="valImgOpacity" class="tabular-nums text-blue-600">75%</span>
+            </div>
+            <input id="sliderImgOpacity" type="range" min="15" max="100" step="5" value="75" class="w-full" />
+          </div>
+          <div>
+            <div class="flex justify-between text-xs font-semibold mb-1">
+              <span>旋轉方向（機頭朝上）</span>
+              <span id="valImgRotate" class="tabular-nums text-blue-600">0°</span>
+            </div>
+            <div class="grid grid-cols-4 gap-1.5">
+              <button type="button" data-img-rot="0" class="img-rot-btn py-1 rounded-lg bg-slate-200 hover:bg-slate-300 text-slate-800 text-xs font-bold">0°</button>
+              <button type="button" data-img-rot="90" class="img-rot-btn py-1 rounded-lg bg-slate-200 hover:bg-slate-300 text-slate-800 text-xs font-bold">90°</button>
+              <button type="button" data-img-rot="180" class="img-rot-btn py-1 rounded-lg bg-slate-200 hover:bg-slate-300 text-slate-800 text-xs font-bold">180°</button>
+              <button type="button" data-img-rot="270" class="img-rot-btn py-1 rounded-lg bg-slate-200 hover:bg-slate-300 text-slate-800 text-xs font-bold">270°</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Ballast Chambers Management -->
+      <div class="card bg-white rounded-2xl border border-slate-200 shadow-sm p-4 space-y-3">
+        <div class="flex items-center justify-between">
+          <div>
+            <h2 class="text-base font-bold">壓倉位置與塊數規格</h2>
+            <p class="text-xs text-slate-500 muted-text">Joiner / Wing 艙支援左右獨立壓倉（最大塊數為單側上限）；機頭/機身為中線單艙。</p>
+          </div>
+          <button id="btnAddChamber" type="button" class="px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold transition">+ 新增壓倉</button>
+        </div>
+        <div id="manageChambersList" class="space-y-2.5"></div>
+      </div>
+
+      <!-- Sites Management (Grouped Site Menu) -->
+      <div class="card bg-white rounded-2xl border border-slate-200 shadow-sm p-4 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 class="text-base font-bold">飛場參數管理 (依飛場分組)</h2>
+            <p class="text-xs text-slate-500 muted-text">從選單選擇個別飛場與情境來編輯參數，同飛場可共用經緯度並建立多種風況設定。</p>
+          </div>
+          <div class="flex flex-wrap gap-1.5">
+            <button id="btnAddSiteVariant" type="button" class="px-3 py-1.5 rounded-lg bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold transition">+ 同飛場新增情境</button>
+            <button id="btnAddSite" type="button" class="px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold transition">+ 新增飛場</button>
+          </div>
+        </div>
+
+        <!-- Grouped Site Selector Menu & Quick Group Tabs -->
+        <div class="space-y-2">
+          <div id="manageSiteGroupTabs" class="flex flex-wrap gap-1.5"></div>
+          <div class="flex items-center gap-2">
+            <label for="selectManageSite" class="text-xs font-semibold text-slate-500 muted-text shrink-0">編輯項目</label>
+            <select id="selectManageSite" class="input-field flex-1 rounded-xl border border-slate-300 px-3 py-2 text-sm font-semibold focus:outline-none focus:border-blue-500 min-w-0"></select>
+          </div>
+        </div>
+
+        <div id="manageSitesList" class="space-y-2.5"></div>
+      </div>
+
+      <!-- Backup / Import / Export -->
+      <div class="card bg-white rounded-2xl border border-slate-200 shadow-sm p-4 space-y-3">
+        <h2 class="text-base font-bold">資料備份與還原 (JSON)</h2>
+        <p class="text-xs text-slate-500 muted-text">所有資料會自動儲存在手機瀏覽器本機；也可匯出 JSON 備份或移轉到另一支 iPhone。</p>
+        <div class="flex flex-wrap gap-2">
+          <button id="btnExportJson" type="button" class="px-3.5 py-2 rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-800 text-xs font-bold transition">匯出備份檔</button>
+          <label class="px-3.5 py-2 rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-800 text-xs font-bold transition cursor-pointer">
+            匯入備份檔
+            <input id="inputImportJson" type="file" accept="application/json,.json" class="hidden" />
+          </label>
+          <button id="btnResetDefaults" type="button" class="px-3.5 py-2 rounded-xl bg-rose-100 hover:bg-rose-200 text-rose-700 text-xs font-bold transition ml-auto">重設為預設範例</button>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Mobile Bottom Navigation Bar -->
+  <nav class="sm:hidden bottom-nav fixed bottom-0 inset-x-0 bg-white border-t border-slate-200 z-30 shadow-lg">
+    <div class="grid grid-cols-5">
+      <button type="button" data-tab="manual" class="mob-tab-btn py-2.5 flex flex-col items-center gap-0.5 text-[11px] font-semibold">
+        <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
+        <span>手動壓倉</span>
+      </button>
+      <button type="button" data-tab="optimize" class="mob-tab-btn py-2.5 flex flex-col items-center gap-0.5 text-[11px] font-semibold">
+        <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg>
+        <span>維持重心</span>
+      </button>
+      <button type="button" data-tab="shift" class="mob-tab-btn py-2.5 flex flex-col items-center gap-0.5 text-[11px] font-semibold">
+        <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14"/><path d="M13 5l7 7-7 7"/></svg>
+        <span>移動重心</span>
+      </button>
+      <button type="button" data-tab="forecast" class="mob-tab-btn py-2.5 flex flex-col items-center gap-0.5 text-[11px] font-semibold">
+        <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9.59 4.59A2 2 0 1 1 11 8H2m10.59 11.41A2 2 0 1 0 14 16H2m15.73-8.27A2.5 2.5 0 1 1 19.5 12H2"/></svg>
+        <span>風況預測</span>
+      </button>
+      <button type="button" data-tab="manage" class="mob-tab-btn py-2.5 flex flex-col items-center gap-0.5 text-[11px] font-semibold">
+        <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+        <span>設定</span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- In-page Confirm Modal -->
+  <div id="modalBackdrop" class="hidden fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="card bg-white rounded-2xl max-w-sm w-full p-5 shadow-xl border border-slate-200 space-y-4">
+      <h3 id="modalTitle" class="text-base font-bold">確認操作</h3>
+      <p id="modalMessage" class="text-sm text-slate-600 muted-text"></p>
+      <div class="flex justify-end gap-2">
+        <button id="btnModalCancel" type="button" class="px-4 py-2 rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-800 text-xs font-bold">取消</button>
+        <button id="btnModalConfirm" type="button" class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold">確定</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toastBox" class="fixed bottom-20 sm:bottom-6 left-1/2 -translate-x-1/2 z-50 pointer-events-none opacity-0 transition-opacity duration-200">
+    <div id="toastText" class="px-4 py-2.5 rounded-full bg-slate-900 text-white text-xs font-semibold shadow-lg"></div>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      const APP_VERSION = 'v1.6.0';
+      const STORAGE_KEY = 'f3f_cg_app_state_v1';
+      const NO_SITE_ID = '__none__';
+
+      function isEn() {
+        return state && state.lang === 'en';
+      }
+
+      function t(zh, en) {
+        return isEn() ? en : zh;
+      }
+
+      const I18N_MAP = {
+        'F3F CG & 壓倉計算器': 'F3F CG & Ballast Calculator',
+        'F3F 滑翔機 CG 與壓倉最佳化計算器': 'F3F Glider CG & Ballast Optimizer',
+        '多機隊・飛場參數・壓倉最佳化・重心移動': 'Multi-Fleet · Slopes · Ballast Opt · CG Shift',
+        '飛機': 'Plane',
+        '飛場': 'Slope',
+        '即時天氣／風況': 'Live Weather / Wind',
+        '載入天氣與風況中...': 'Loading weather & wind...',
+        '載入飛場風況中...': 'Loading slope wind...',
+        '天氣查詢中': 'Checking weather',
+        '↻ 更新': '↻ Refresh',
+        '↻ 更新風況': '↻ Refresh Wind',
+        '↻ 更新預報': '↻ Refresh',
+        '手動壓倉': 'Manual',
+        '維持重心': 'Hold CG',
+        '移動重心': 'Shift CG',
+        '風況預測': 'Forecast',
+        '機隊與飛場設定': 'Fleet & Slopes',
+        '設定': 'Settings',
+        '清空壓倉': 'Clear Ballast',
+        '目前重心 (CG)': 'Current CG',
+        '飛場目標 CG': 'Target CG',
+        '空機': 'Empty',
+        '總起飛重量': 'Flying Weight',
+        '壓倉 +': 'Ballast +',
+        '翼載 (FAI ≤ 75)': 'Wing Loading (FAI ≤ 75)',
+        '偏前 (機頭重)': 'Nose Heavy',
+        '偏後 (機尾重)': 'Tail Heavy',
+        '左右翼壓倉重量：': 'Wing Ballast L/R:',
+        '左 0g / 右 0g': 'L 0g / R 0g',
+        '左右平衡 (0g)': 'Balanced (0g)',
+        '壓倉視覺配置圖': 'Ballast Layout Diagram',
+        '綠色虛線 = 目標 CG・藍線 = 目前 CG': 'Green dashed = Target CG · Blue = Current CG',
+        '各壓倉位置與塊數': 'Ballast Chambers & Slugs',
+        '點擊 +/- 調整塊數': 'Tap +/- to adjust slugs',
+        '維持相同 CG 的壓倉最佳化': 'CG-Maintaining Ballast Optimizer',
+        '輸入想要的壓倉重量或總重，系統自動搜尋各艙最佳塊數組合，讓重心精準維持在飛場目標 CG。': 'Enter desired ballast or flying weight to search for the best slug combinations holding your target CG.',
+        '目標 CG (mm，預設帶入飛場設定)': 'Target CG (mm, defaults to slope target)',
+        '目標壓倉重量 (g)': 'Target Ballast Weight (g)',
+        '目標總起飛重量 (g)': 'Target Flying Weight (g)',
+        '切換為輸入總重': 'Switch to Total Wt',
+        '切換為輸入壓倉重': 'Switch to Ballast',
+        '快速拖曳壓倉量': 'Quick Ballast Slider',
+        '最大可壓倉: -- g': 'Max Ballast: -- g',
+        '允許重量誤差 (±g)': 'Weight Tolerance (±g)',
+        '±50 g (嚴格重量)': '±50 g (Strict Weight)',
+        '±100 g (平衡推薦)': '±100 g (Balanced)',
+        '±200 g (優先找最準 CG)': '±200 g (CG Priority)',
+        '±400 g (寬鬆重量)': '±400 g (Flexible)',
+        '最佳化排序偏好': 'Optimization Priority',
+        'Joiner 優先 (降低滾轉慣量)': 'Joiner First (Low Roll Inertia)',
+        'CG 最精準優先': 'Most Accurate CG First',
+        '重量最接近優先': 'Closest Weight First',
+        '左右壓倉搭配模式': 'L/R Symmetry Mode',
+        '左右自由交錯（允許左 J1 + 右 W1，自動平衡左右重）': 'Cross-Load L/R (Allow L-J1 + R-W1, Min Roll Diff)',
+        '嚴格左右成對（每艙左 = 右）': 'Strict Symmetric Pairs (L = R per chamber)',
+        '左右完全自由（不限制左右重量差，追求極致 CG）': 'Fully Free L/R (Ignore L/R diff for exact CG)',
+        '計算最佳壓倉組合': 'Find Best Ballast Combos',
+        '重心移動壓倉計算': 'CG Shift Ballast Solver',
+        '想把重心前移（抗強風）或後移（增靈敏度）到指定位置？系統幫你算出要怎麼壓倉或微調現有壓倉。': 'Want to shift CG forward (strong wind) or aft (agility)? Compute the exact ballast or nose trim change.',
+        '從目前壓倉微調': 'Adjust From Current',
+        '從空機重新壓倉': 'Build From Empty',
+        '想移動到的新重心位置 (mm)': 'Desired New CG Position (mm)',
+        '配重條件': 'Weight Constraint',
+        '盡量維持目前總重 (±150g)': 'Keep Current Weight (±150g)',
+        '不限重量，CG 最精準優先': 'Any Weight, Best CG Accuracy',
+        '最少變動 / 最小額外重量': 'Minimal Changes / Added Weight',
+        '同時達到指定壓倉重量': 'Also Hit Target Ballast Weight',
+        '只動機頭微調 (固定機翼/Joiner 壓倉)': 'Nose Trim Only (Lock Wing/Joiner Ballast)',
+        '計算重心移動方案': 'Calculate CG Shift',
+        '各飛場風況預測 (': 'Slope Wind Forecast (',
+        '自動彙整所有已設定經緯度的飛場（每列一個飛場），顯示每日最大風速、陣風、主風向與天氣。可切換 7 / 10 / 14 天，手機可左右滑動查看。': 'Lists all geocoded slopes (one per row) with daily max wind, gusts, dominant direction & weather. Switch 7 / 10 / 14 days and swipe horizontally.',
+        '7 天': '7 Days',
+        '10 天': '10 Days',
+        '14 天': '14 Days',
+        '全部機隊飛場': 'All Fleet Slopes',
+        '僅目前飛機飛場': 'Current Plane Only',
+        'F3F 風速參考：': 'F3F Wind Guide:',
+        '<4 m/s 微風': '<4 m/s Light',
+        '4–7 m/s 輕中風': '4–7 m/s Moderate',
+        '7–12 m/s 絕佳坡風': '7–12 m/s Prime Slope',
+        '12+ m/s 強風重壓倉': '12+ m/s Heavy Ballast',
+        '新增獨立預報飛場（不影響飛機飛場設定）': 'Add Custom Forecast Spot (Separate from Plane Slopes)',
+        '📍 帶入目前位置': '📍 Use My GPS',
+        '+ 加入預測': '+ Add Spot',
+        '目前飛機基本參數': 'Aircraft Base Specs',
+        '+ 新增飛機': '+ Add Plane',
+        '複製此機': 'Duplicate',
+        '刪除此機': 'Delete',
+        '飛機名稱': 'Aircraft Name',
+        '空機起飛重量 (g)': 'Empty Weight (g)',
+        '空機重心 CG (mm，距翼前緣 LE)': 'Empty CG (mm from Wing LE)',
+        '翼面積 (dm²，用於計算翼載)': 'Wing Area (dm², for wing loading)',
+        '儲存飛機基本資料': 'Save Aircraft Specs',
+        '機體俯視圖與壓倉預覽': 'Top-View Planform & Ballast Preview',
+        '恢復預設圖': 'Reset Planform',
+        '預設採用 Weberschock Device 官方比例俯視輪廓（通用不限尾翼形式），也可從相簿上傳本機照片疊合對齊。': 'Uses true-scale Weberschock Device top-view planform (universal tail), or upload a local photo overlay.',
+        '自訂本機底圖（選填，不影響預設官方俯視圖）': 'Custom Local Photo Overlay (Optional)',
+        '從相簿 / 檔案選擇圖片': 'Choose Photo / File',
+        '底圖縮放比例': 'Image Scale',
+        '上下微調（對齊 LE 0mm）': 'Vertical Offset (Align LE 0mm)',
+        '底圖透明度': 'Image Opacity',
+        '旋轉方向（機頭朝上）': 'Rotation (Nose Up)',
+        '壓倉位置與塊數規格': 'Ballast Chambers & Specs',
+        '+ 新增壓倉': '+ Add Chamber',
+        'Joiner / Wing 艙支援左右獨立壓倉（最大塊數為單側上限）；機頭/機身為中線單艙。': 'Joiner/Wing chambers support independent L/R slugs (max per side); Nose/Fuselage is a centerline chamber.',
+        '飛場參數管理 (依飛場分組)': 'Slope Presets (Grouped by Slope)',
+        '+ 同飛場新增情境': '+ Add Condition',
+        '+ 新增飛場': '+ Add Slope',
+        '從選單選擇個別飛場與情境來編輯參數，同飛場可共用經緯度並建立多種風況設定。': 'Select a slope & condition to edit parameters. Conditions in the same slope share GPS coordinates.',
+        '編輯項目': 'Editing Item',
+        '資料備份與還原 (JSON)': 'Backup & Restore (JSON)',
+        '所有資料會自動儲存在手機瀏覽器本機；也可匯出 JSON 備份或移轉到另一支 iPhone。': 'All data saves locally in your browser. Export JSON to back up or transfer to another device.',
+        '匯出備份檔': 'Export JSON',
+        '匯入備份檔': 'Import JSON',
+        '重設為預設範例': 'Reset Defaults',
+        '確認操作': 'Confirm Action',
+        '取消': 'Cancel',
+        '確定': 'Confirm',
+        '飛場群組名稱（如：乳姑山、南寮）': 'Slope Group Name (e.g. Rugushan)',
+        '風況 / 情境名稱（如：微風、強風）': 'Condition Name (e.g. Light, Strong)',
+        '目標重心 CG (mm)': 'Target CG (mm)',
+        '常用壓倉重量 (g)': 'Default Ballast (g)',
+        '緯度 (Lat)': 'Latitude (Lat)',
+        '經度 (Lon)': 'Longitude (Lon)',
+        '定位': 'GPS',
+        '備註（風速範圍、設定心得）': 'Notes (Wind range, trim notes)',
+        '刪除此情境': 'Delete Condition',
+        '倉名': 'Chamber',
+        '類型': 'Type',
+        '位置 (mm)': 'Pos (mm)',
+        '單塊重 (g)': 'Slug (g)',
+        '最大塊數': 'Max Slugs',
+        '啟用': 'Enable',
+        '刪除': 'Delete',
+        '套用此配置': 'Apply Setup',
+        '套用': 'Apply',
+        '左翼': 'Left',
+        '右翼': 'Right',
+        '左右同步': 'Sync L/R',
+        '中線單艙': 'Center',
+        '左翼 (L)': 'Left (L)',
+        '右翼 (R)': 'Right (R)',
+        '雙側 (L+R)': 'Both (L+R)',
+        '飛場名稱（如：南寮海堤、鼻頭角）': 'Slope Name (e.g. Nanliao, Bitou)',
+        '緯度 Lat（如 24.849）': 'Latitude (e.g. 24.849)',
+        '經度 Lon（如 120.921）': 'Longitude (e.g. 120.921)',
+        '指定壓倉重量 (g)': 'Target Ballast Weight (g)',
+        '飛場名稱': 'Slope Name',
+        '情境名稱': 'Condition Name',
+        '切換日/夜間模式': 'Toggle Dark/Light Mode'
+      };
+
+      const origTextMap = new WeakMap();
+
+      function translateDomTree(root) {
+        if (!root) return;
+        const en = isEn();
+        const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, {
+          acceptNode(node) {
+            const p = node.parentElement;
+            if (!p) return NodeFilter.FILTER_REJECT;
+            const tag = p.tagName;
+            if (tag === 'SCRIPT' || tag === 'STYLE' || tag === 'TEXTAREA') return NodeFilter.FILTER_REJECT;
+            return NodeFilter.FILTER_ACCEPT;
+          }
+        });
+        let node;
+        while ((node = walker.nextNode())) {
+          if (en) {
+            const raw = node.nodeValue;
+            const trimmed = raw.trim();
+            if (!trimmed) continue;
+            if (I18N_MAP[trimmed]) {
+              if (!origTextMap.has(node)) origTextMap.set(node, raw);
+              const lead = raw.slice(0, raw.indexOf(trimmed));
+              const trail = raw.slice(raw.indexOf(trimmed) + trimmed.length);
+              node.nodeValue = lead + I18N_MAP[trimmed] + trail;
+            }
+          } else {
+            if (origTextMap.has(node)) {
+              node.nodeValue = origTextMap.get(node);
+            }
+          }
+        }
+        root.querySelectorAll('[placeholder]').forEach(el => {
+          if (en) {
+            const cur = el.getAttribute('placeholder') || '';
+            if (I18N_MAP[cur]) {
+              if (!el.dataset.origPh) el.dataset.origPh = cur;
+              el.setAttribute('placeholder', I18N_MAP[cur]);
+            }
+          } else if (el.dataset.origPh) {
+            el.setAttribute('placeholder', el.dataset.origPh);
+          }
+        });
+        root.querySelectorAll('[title]').forEach(el => {
+          if (en) {
+            const cur = el.getAttribute('title') || '';
+            if (I18N_MAP[cur]) {
+              if (!el.dataset.origTitle) el.dataset.origTitle = cur;
+              el.setAttribute('title', I18N_MAP[cur]);
+            }
+          } else if (el.dataset.origTitle) {
+            el.setAttribute('title', el.dataset.origTitle);
+          }
+        });
+      }
+
+      function applyLanguage() {
+        const en = isEn();
+        document.documentElement.lang = en ? 'en' : 'zh-Hant';
+        document.title = en ? 'F3F Glider CG & Ballast Optimizer' : 'F3F 滑翔機 CG 與壓倉最佳化計算器';
+        const btn = document.getElementById('btnToggleLang');
+        if (btn) btn.textContent = en ? '中文' : 'EN';
+        translateDomTree(document.body);
+      }
+
+      function parseNum(raw) {
+        if (raw === null || raw === undefined) return NaN;
+        const normalized = String(raw)
+          .trim()
+          .replace(/[０-９]/g, ch => String.fromCharCode(ch.charCodeAt(0) - 0xFEE0))
+          .replace(/[。．,，]/g, '.')
+          .replace(/[－−—–]/g, '-');
+        if (normalized === '' || normalized === '-' || normalized === '.' || normalized === '-.') return NaN;
+        return Number(normalized);
+      }
+
+      function uid(prefix) {
+        return prefix + '_' + Math.random().toString(36).slice(2, 9);
+      }
+
+      function createDefaultData() {
+        return {
+          darkMode: false,
+          lang: 'zh',
+          selectedAircraftId: 'ac_fs7',
+          customForecastSites: [],
+          aircrafts: [
+            {
+              id: 'ac_fs7',
+              name: 'Freestyler 7',
+              emptyWeight: 2180,
+              emptyCG: 102.0,
+              wingArea: 61.0,
+              tailType: 'vtail',
+              customImage: '',
+              imgScale: 100,
+              imgOffsetY: 0,
+              imgOpacity: 75,
+              imgRotate: 0,
+              selectedSiteId: NO_SITE_ID,
+              sites: [
+                { id: 'site_rg_med', group: '乳姑山', name: '微/中風', targetCG: 102.5, defaultBallast: 0, lat: 24.86843, lon: 121.18366, note: '風速 5-9 m/s，微後重心增靈敏度' },
+                { id: 'site_rg_strong', group: '乳姑山', name: '強風', targetCG: 101.0, defaultBallast: 0, lat: 24.86843, lon: 121.18366, note: '風速 12-18 m/s，前移 1mm 抗亂流' },
+                { id: 'site_comp', group: 'F3F 賽事', name: '賽事標準', targetCG: 102.0, defaultBallast: 0, lat: 24.86843, lon: 121.18366, note: '標準競速配重' }
+              ],
+              chambers: [
+                { id: 'ch_j1', name: 'Joiner-1', type: 'joiner', sideMode: 'lr', pos: 95.0, unitWeight: 100, maxCount: 2, leftCount: 0, rightCount: 0, enabled: true },
+                { id: 'ch_j2', name: 'Joiner-2', type: 'joiner', sideMode: 'lr', pos: 109.0, unitWeight: 100, maxCount: 2, leftCount: 0, rightCount: 0, enabled: true },
+                { id: 'ch_w1', name: 'Wing-1', type: 'wing', sideMode: 'lr', pos: 86.0, unitWeight: 85, maxCount: 5, leftCount: 0, rightCount: 0, enabled: true },
+                { id: 'ch_w2', name: 'Wing-2', type: 'wing', sideMode: 'lr', pos: 118.0, unitWeight: 85, maxCount: 5, leftCount: 0, rightCount: 0, enabled: true },
+                { id: 'ch_nose', name: '機頭微調 (Nose)', type: 'nose', sideMode: 'center', pos: -420.0, unitWeight: 10, maxCount: 5, count: 0, enabled: true }
+              ]
+            },
+            {
+              id: 'ac_pp2',
+              name: 'Pike Precision 2',
+              emptyWeight: 2240,
+              emptyCG: 100.5,
+              wingArea: 59.5,
+              tailType: 'xtail',
+              customImage: '',
+              imgScale: 100,
+              imgOffsetY: 0,
+              imgOpacity: 75,
+              imgRotate: 0,
+              selectedSiteId: NO_SITE_ID,
+              sites: [
+                { id: 'site_pp_std', group: '乳姑山', name: '一般', targetCG: 100.5, defaultBallast: 0, lat: 24.86843, lon: 121.18366, note: '日常練習設定' },
+                { id: 'site_pp_high', group: '乳姑山', name: '強風坡面', targetCG: 99.5, defaultBallast: 0, lat: 24.86843, lon: 121.18366, note: '強風前移重心' }
+              ],
+              chambers: [
+                { id: 'ch_p_j1', name: 'Joiner-1', type: 'joiner', sideMode: 'lr', pos: 93.0, unitWeight: 110, maxCount: 2, leftCount: 0, rightCount: 0, enabled: true },
+                { id: 'ch_p_j2', name: 'Joiner-2', type: 'joiner', sideMode: 'lr', pos: 108.0, unitWeight: 110, maxCount: 2, leftCount: 0, rightCount: 0, enabled: true },
+                { id: 'ch_p_w1', name: 'Wing-1', type: 'wing', sideMode: 'lr', pos: 82.0, unitWeight: 90, maxCount: 4, leftCount: 0, rightCount: 0, enabled: true },
+                { id: 'ch_p_w2', name: 'Wing-2', type: 'wing', sideMode: 'lr', pos: 116.0, unitWeight: 90, maxCount: 4, leftCount: 0, rightCount: 0, enabled: true }
+              ]
+            }
+          ]
+        };
+      }
+
+      let state = loadState();
+      let activeTab = 'manual';
+      let optWeightIsTotal = false;
+      let shiftFromMode = 'current'; // 'current' | 'empty'
+      let lastOptResults = [];
+      let lastShiftResults = [];
+      let modalCallback = null;
+      let toastTimer = null;
+      const windCache = {};
+      let windFetchSeq = 0;
+
+      function degToCompassZh(deg) {
+        const dirsZh = ['北 N', '北北東 NNE', '東北 NE', '東北東 ENE', '東 E', '東南東 ESE', '東南 SE', '南南東 SSE', '南 S', '南南西 SSW', '西南 SW', '西南西 WSW', '西 W', '西北西 WNW', '西北 NW', '北北西 NNW'];
+        const dirsEn = ['N', 'NNE', 'NE', 'ENE', 'E', 'ESE', 'SE', 'SSE', 'S', 'SSW', 'SW', 'WSW', 'W', 'WNW', 'NW', 'NNW'];
+        const idx = Math.round(((deg % 360) / 22.5)) % 16;
+        return isEn() ? dirsEn[idx] : dirsZh[idx];
+      }
+
+      function windF3FHint(ms) {
+        if (ms < 3) return t('微風 (建議空機)', 'Light wind (fly empty)');
+        if (ms < 7) return t('輕中風 (可微加壓倉)', 'Moderate wind (light ballast)');
+        if (ms < 12) return t('良好坡風 (建議中度壓倉)', 'Prime slope wind (medium ballast)');
+        return t('強風 (建議重壓倉/前移CG)', 'Strong wind (heavy ballast / fwd CG)');
+      }
+
+      function wmoWeatherLabel(code) {
+        const c = Number(code);
+        if (c === 0) return t('☀️ 晴朗', '☀️ Clear');
+        if (c === 1 || c === 2) return t('🌤️ 晴時多雲', '🌤️ Partly Cloudy');
+        if (c === 3) return t('☁️ 陰天', '☁️ Overcast');
+        if (c === 45 || c === 48) return t('🌫️ 有霧', '🌫️ Fog');
+        if (c >= 51 && c <= 57) return t('🌦️ 毛毛雨', '🌦️ Drizzle');
+        if ((c >= 61 && c <= 67) || (c >= 80 && c <= 82)) return t('🌧️ 降雨', '🌧️ Rain');
+        if (c >= 71 && c <= 77) return t('❄️ 降雪', '❄️ Snow');
+        if (c >= 95) return t('⛈️ 雷雨', '⛈️ Thunderstorm');
+        return t('🌤️ 多雲', '🌤️ Cloudy');
+      }
+
+      async function fetchSiteWind(forceRefresh) {
+        const ac = getAircraft();
+        const site = getSite(ac);
+        const siteLabel = siteDisplayName(site);
+
+        const headerSiteName = document.getElementById('headerSiteName');
+        const headerWeatherSummary = document.getElementById('headerWeatherSummary');
+        const linkWindyHeader = document.getElementById('linkWindyHeader');
+
+        const weatherBadge = document.getElementById('windWeatherBadge');
+        const speedBadge = document.getElementById('windSpeedBadge');
+        const gustText = document.getElementById('windGustText');
+        const dirText = document.getElementById('windDirText');
+        const metaText = document.getElementById('windMetaText');
+        const arrowSvg = document.getElementById('windArrowSvg');
+        const linkWindy = document.getElementById('linkWindy');
+
+        headerSiteName.textContent = t('即時天氣／風況', 'Live Weather / Wind');
+
+        if (site.isNone) {
+          weatherBadge.textContent = t('未選擇飛場', 'No Slope Selected');
+          speedBadge.textContent = '-- m/s';
+          speedBadge.className = 'px-2 py-0.5 rounded-full bg-slate-200 text-slate-600 font-semibold';
+          gustText.textContent = '';
+          dirText.textContent = '';
+          metaText.textContent = t('目前使用飛機基本設定參數（目標重心 = 空機重心，不綁定飛場座標）', 'Using aircraft base settings (Target CG = Empty CG, no slope GPS)');
+          headerWeatherSummary.textContent = t('無飛場（使用飛機基本設定參數）', 'No slope (Aircraft base settings)');
+          arrowSvg.style.transform = 'rotate(0deg)';
+          linkWindy.classList.add('hidden');
+          linkWindyHeader.classList.add('hidden');
+          return;
+        }
+
+        const lat = parseNum(site.lat);
+        const lon = parseNum(site.lon);
+
+        if (isNaN(lat) || isNaN(lon) || lat < -90 || lat > 90 || lon < -180 || lon > 180) {
+          weatherBadge.textContent = '未設定飛場座標';
+          speedBadge.textContent = '-- m/s';
+          speedBadge.className = 'px-2 py-0.5 rounded-full bg-slate-200 text-slate-600 font-semibold';
+          gustText.textContent = '';
+          dirText.textContent = '';
+          metaText.textContent = '請到「機隊與飛場設定」填入此飛場經緯度以自動查詢風況與天氣';
+          headerWeatherSummary.textContent = '尚未設定經緯度（無法抓取風況）';
+          arrowSvg.style.transform = 'rotate(0deg)';
+          linkWindy.classList.add('hidden');
+          linkWindyHeader.classList.add('hidden');
+          return;
+        }
+
+        const windyUrl = `https://www.windy.com/${lat.toFixed(4)}/${lon.toFixed(4)}?${lat.toFixed(4)},${lon.toFixed(4)},13`;
+        linkWindy.href = windyUrl;
+        linkWindy.classList.remove('hidden');
+        linkWindyHeader.href = windyUrl;
+        linkWindyHeader.classList.remove('hidden');
+
+        const cacheKey = `${lat.toFixed(4)},${lon.toFixed(4)}`;
+        const now = Date.now();
+        if (!forceRefresh && windCache[cacheKey] && (now - windCache[cacheKey].ts < 5 * 60 * 1000)) {
+          renderWindData(windCache[cacheKey].data, lat, lon, siteLabel);
+          return;
+        }
+
+        const seq = ++windFetchSeq;
+        weatherBadge.textContent = '查詢天氣中...';
+        speedBadge.textContent = '...';
+        speedBadge.className = 'px-2 py-0.5 rounded-full bg-slate-200 text-slate-600 font-semibold';
+        gustText.textContent = '';
+        dirText.textContent = '';
+        metaText.textContent = `正在查詢 (${lat.toFixed(4)}, ${lon.toFixed(4)}) 即時風況與天氣...`;
+        headerWeatherSummary.textContent = '查詢即時風況與天氣中...';
+
+        try {
+          const url = `https://api.open-meteo.com/v1/forecast?latitude=${encodeURIComponent(lat)}&longitude=${encodeURIComponent(lon)}&current=temperature_2m,relative_humidity_2m,weather_code,wind_speed_10m,wind_direction_10m,wind_gusts_10m&wind_speed_unit=ms&timezone=auto`;
+          const resp = await fetch(url);
+          if (!resp.ok) throw new Error('HTTP ' + resp.status);
+          const json = await resp.json();
+          if (seq !== windFetchSeq) return;
+          if (!json || !json.current) throw new Error('Invalid payload');
+
+          windCache[cacheKey] = { ts: Date.now(), data: json.current };
+          renderWindData(json.current, lat, lon, siteLabel);
+        } catch (err) {
+          if (seq !== windFetchSeq) return;
+          weatherBadge.textContent = '無法連線';
+          speedBadge.textContent = '-- m/s';
+          speedBadge.className = 'px-2 py-0.5 rounded-full bg-rose-100 text-rose-700 font-semibold';
+          gustText.textContent = '';
+          dirText.textContent = '';
+          metaText.textContent = '無法取得即時風況與天氣（請確認網路或稍後點擊更新）';
+          headerWeatherSummary.textContent = '無法連線取得風況（點右側更新重試）';
+        }
+      }
+
+      function renderWindData(cur, lat, lon, siteLabel) {
+        const weatherBadge = document.getElementById('windWeatherBadge');
+        const speedBadge = document.getElementById('windSpeedBadge');
+        const gustText = document.getElementById('windGustText');
+        const dirText = document.getElementById('windDirText');
+        const metaText = document.getElementById('windMetaText');
+        const arrowSvg = document.getElementById('windArrowSvg');
+        const headerSiteName = document.getElementById('headerSiteName');
+        const headerWeatherSummary = document.getElementById('headerWeatherSummary');
+
+        const ws = Number(cur.wind_speed_10m || 0);
+        const wg = Number(cur.wind_gusts_10m || 0);
+        const wd = Number(cur.wind_direction_10m || 0);
+        const wLabel = wmoWeatherLabel(cur.weather_code);
+        const temp = cur.temperature_2m !== undefined ? `${Number(cur.temperature_2m).toFixed(1)}°C` : '';
+        const rh = cur.relative_humidity_2m !== undefined ? `濕度 ${Math.round(Number(cur.relative_humidity_2m))}%` : '';
+        const dirStr = `${degToCompassZh(wd)} ${Math.round(wd)}°`;
+        const timeStr = cur.time ? cur.time.replace('T', ' ').slice(5) : '';
+
+        headerSiteName.textContent = t('即時天氣／風況', 'Live Weather / Wind');
+        headerWeatherSummary.textContent = isEn()
+          ? `${wLabel} ${temp} | Wind ${ws.toFixed(1)} m/s (Gust ${wg.toFixed(1)}) | ${dirStr}`
+          : `${wLabel} ${temp}｜風速 ${ws.toFixed(1)} m/s (陣風 ${wg.toFixed(1)})｜${dirStr}`;
+
+        weatherBadge.textContent = `${wLabel}${temp ? ' ' + temp : ''}`;
+        speedBadge.textContent = isEn() ? `Wind ${ws.toFixed(1)} m/s` : `風速 ${ws.toFixed(1)} m/s`;
+        if (ws >= 12) {
+          speedBadge.className = 'px-2 py-0.5 rounded-full bg-rose-100 text-rose-800 font-bold tabular-nums';
+        } else if (ws >= 7) {
+          speedBadge.className = 'px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 font-bold tabular-nums';
+        } else {
+          speedBadge.className = 'px-2 py-0.5 rounded-full bg-sky-100 text-sky-800 font-bold tabular-nums';
+        }
+
+        gustText.textContent = isEn() ? `Gust ${wg.toFixed(1)} m/s` : `陣風 ${wg.toFixed(1)} m/s`;
+        dirText.textContent = dirStr;
+        arrowSvg.style.transform = `rotate(${(wd + 180) % 360}deg)`;
+        const rhLoc = cur.relative_humidity_2m !== undefined ? (isEn() ? `RH ${Math.round(Number(cur.relative_humidity_2m))}%` : `濕度 ${Math.round(Number(cur.relative_humidity_2m))}%`) : '';
+        metaText.textContent = `${windF3FHint(ws)}${rhLoc ? ' · ' + rhLoc : ''} · ${t('更新', 'Updated')} ${timeStr} · (${lat.toFixed(3)}, ${lon.toFixed(3)})`;
+      }
+
+      const forecastCache = {};
+
+      function collectUniqueForecastSites() {
+        const scope = document.getElementById('forecastScopeSelect') ? document.getElementById('forecastScopeSelect').value : 'all';
+        const planes = scope === 'current' ? [getAircraft()] : state.aircrafts;
+        const seen = new Map();
+        planes.forEach(ac => {
+          (ac.sites || []).forEach(st => {
+            normalizeSite(st);
+            const lat = parseNum(st.lat);
+            const lon = parseNum(st.lon);
+            if (isNaN(lat) || isNaN(lon) || lat < -90 || lat > 90 || lon < -180 || lon > 180) return;
+            const gName = (st.group || st.name || '未命名飛場').trim();
+            const key = `${gName}|${lat.toFixed(3)},${lon.toFixed(3)}`;
+            if (!seen.has(key)) {
+              seen.set(key, { key, name: gName, lat, lon, notes: st.note || '', isCustom: false });
+            }
+          });
+        });
+        const result = Array.from(seen.values());
+        (state.customForecastSites || []).forEach(cs => {
+          const lat = parseNum(cs.lat);
+          const lon = parseNum(cs.lon);
+          if (isNaN(lat) || isNaN(lon) || lat < -90 || lat > 90 || lon < -180 || lon > 180) return;
+          result.push({
+            key: `custom|${cs.id}`,
+            name: (cs.name || '自訂飛場').trim(),
+            lat,
+            lon,
+            notes: '',
+            isCustom: true,
+            customId: cs.id
+          });
+        });
+        return result;
+      }
+
+      function formatForecastDayHeader(isoDate) {
+        const d = new Date(isoDate + 'T00:00:00');
+        const weekdays = isEn() ? ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'] : ['日', '一', '二', '三', '四', '五', '六'];
+        const wd = weekdays[d.getDay()];
+        const isWeekend = d.getDay() === 0 || d.getDay() === 6;
+        const md = `${d.getMonth() + 1}/${d.getDate()}`;
+        return { label: `${md} (${wd})`, isWeekend };
+      }
+
+      function windSpeedPillClass(ms) {
+        if (ms >= 12) return 'bg-rose-100 text-rose-800';
+        if (ms >= 7) return 'bg-emerald-100 text-emerald-800';
+        if (ms >= 4) return 'bg-sky-100 text-sky-800';
+        return 'bg-slate-100 text-slate-700';
+      }
+
+      async function renderForecastTab(forceRefresh) {
+        const container = document.getElementById('forecastTableContainer');
+        const daysEl = document.getElementById('forecastDaysSelect');
+        const days = Math.min(16, Math.max(1, Number(daysEl ? daysEl.value : 7) || 7));
+        const badgeEl = document.getElementById('forecastDaysBadge');
+        if (badgeEl) badgeEl.textContent = isEn() ? `${days} Days` : `${days} 天`;
+        const sites = collectUniqueForecastSites();
+
+        if (sites.length === 0) {
+          container.innerHTML = `
+            <div class="sub-card bg-slate-50 rounded-xl border border-slate-200 p-6 text-center text-sm text-slate-500 muted-text">
+              目前沒有已設定經緯度的飛場。你可以在上方「新增獨立預報飛場」直接加入座標，或到「機隊與飛場設定」填入飛場經緯度。
+            </div>`;
+          return;
+        }
+
+        container.innerHTML = `
+          <div class="sub-card bg-slate-50 rounded-xl border border-slate-200 p-6 text-center text-xs text-slate-500 muted-text">
+            正在載入 ${sites.length} 個飛場的 ${days} 天風況預報...
+          </div>`;
+
+        const now = Date.now();
+        const rowsData = await Promise.all(sites.map(async (site) => {
+          const cacheKey = `${site.lat.toFixed(4)},${site.lon.toFixed(4)}|${days}`;
+          if (!forceRefresh && forecastCache[cacheKey] && (now - forecastCache[cacheKey].ts < 15 * 60 * 1000)) {
+            return { site, daily: forecastCache[cacheKey].daily, error: false };
+          }
+          try {
+            const url = `https://api.open-meteo.com/v1/forecast?latitude=${encodeURIComponent(site.lat)}&longitude=${encodeURIComponent(site.lon)}&daily=weather_code,wind_speed_10m_max,wind_gusts_10m_max,wind_direction_10m_dominant,temperature_2m_max,temperature_2m_min&wind_speed_unit=ms&timezone=auto&forecast_days=${days}`;
+            const resp = await fetch(url);
+            if (!resp.ok) throw new Error('HTTP ' + resp.status);
+            const json = await resp.json();
+            if (!json || !json.daily || !Array.isArray(json.daily.time)) throw new Error('Invalid daily payload');
+            forecastCache[cacheKey] = { ts: Date.now(), daily: json.daily };
+            return { site, daily: json.daily, error: false };
+          } catch (err) {
+            return { site, daily: null, error: true };
+          }
+        }));
+
+        // Determine 7-day date headers from first successful row, or generate local 7 days fallback
+        let dates = [];
+        const okRow = rowsData.find(r => r.daily && r.daily.time && r.daily.time.length > 0);
+        if (okRow) {
+          dates = okRow.daily.time.slice(0, days);
+        } else {
+          const today = new Date();
+          for (let i = 0; i < days; i++) {
+            const d = new Date(today.getTime() + i * 86400000);
+            dates.push(d.toISOString().slice(0, 10));
+          }
+        }
+
+        const headerCols = dates.map((iso, i) => {
+          const info = formatForecastDayHeader(iso);
+          const tag = i === 0 ? t('今天 ', 'Today ') : '';
+          return `<th class="px-2.5 py-2 text-center text-xs font-bold whitespace-nowrap border-b border-slate-200 ${info.isWeekend ? 'text-blue-600 bg-blue-50/50' : 'text-slate-600'}">${tag}${info.label}</th>`;
+        }).join('');
+
+        const bodyRows = rowsData.map(({ site, daily, error }) => {
+          const windyUrl = `https://www.windy.com/${site.lat.toFixed(4)}/${site.lon.toFixed(4)}?${site.lat.toFixed(4)},${site.lon.toFixed(4)},13`;
+          const customBadge = site.isCustom
+            ? `<span class="ml-1 px-1.5 py-0.5 rounded bg-indigo-100 text-indigo-700 text-[9px] font-bold align-middle">${t('自訂', 'Custom')}</span>`
+            : '';
+          const delBtn = site.isCustom
+            ? `<button type="button" data-del-custom-forecast="${escapeHtml(site.customId)}" class="ml-2 text-[10px] font-bold text-rose-600 hover:underline">${t('刪除', 'Delete')}</button>`
+            : '';
+          const siteCell = `
+            <td class="px-3 py-2.5 align-middle border-b border-slate-200/80 whitespace-nowrap bg-slate-50/90 sub-card sticky left-0 z-10">
+              <div class="font-bold text-xs sm:text-sm">${escapeHtml(site.name)}${customBadge}</div>
+              <div class="text-[10px] text-slate-500 muted-text tabular-nums">${site.lat.toFixed(3)}, ${site.lon.toFixed(3)}</div>
+              <div class="mt-1 flex items-center">
+                <a href="${windyUrl}" target="_blank" rel="noopener noreferrer" class="text-[10px] font-bold text-sky-600 hover:underline">Windy ↗</a>
+                ${delBtn}
+              </div>
+            </td>`;
+
+          if (error || !daily) {
+            return `<tr>${siteCell}<td colspan="${days}" class="px-3 py-4 text-center text-xs text-rose-600 border-b border-slate-200/80">無法連線取得 ${days} 天風況預報（請確認網路後點右上角更新）</td></tr>`;
+          }
+
+          const dayCells = dates.map((_, idx) => {
+            const ws = Number(daily.wind_speed_10m_max[idx] || 0);
+            const wg = Number(daily.wind_gusts_10m_max[idx] || 0);
+            const wd = Number(daily.wind_direction_10m_dominant[idx] || 0);
+            const wIcon = wmoWeatherLabel(daily.weather_code[idx]).split(' ')[0];
+            const tMin = Math.round(Number(daily.temperature_2m_min[idx] || 0));
+            const tMax = Math.round(Number(daily.temperature_2m_max[idx] || 0));
+            const dirShort = degToCompassZh(wd).split(' ')[0];
+            const pillCls = windSpeedPillClass(ws);
+            const rot = (wd + 180) % 360;
+
+            return `
+              <td class="px-2 py-2 text-center align-top border-b border-slate-200/80 min-w-[96px]">
+                <div class="text-base leading-none">${wIcon}</div>
+                <div class="mt-1 inline-block px-2 py-0.5 rounded-full text-xs font-extrabold tabular-nums ${pillCls}">${ws.toFixed(1)} m/s</div>
+                <div class="text-[10px] text-slate-500 muted-text tabular-nums mt-0.5">${t('陣風', 'Gust')} ${wg.toFixed(1)}</div>
+                <div class="flex items-center justify-center gap-1 mt-1 text-[11px] font-semibold text-slate-700 muted-text">
+                  <svg class="w-3 h-3 text-sky-600 shrink-0" style="transform: rotate(${rot}deg);" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2L19 21L12 17L5 21L12 2Z"/></svg>
+                  <span>${dirShort}</span>
+                </div>
+                <div class="text-[10px] text-slate-400 tabular-nums mt-0.5">${tMin}°–${tMax}°C</div>
+              </td>`;
+          }).join('');
+
+          return `<tr>${siteCell}${dayCells}</tr>`;
+        }).join('');
+
+        container.innerHTML = `
+          <table class="w-full border-collapse text-left">
+            <thead>
+              <tr>
+                <th class="px-3 py-2 text-xs font-bold text-slate-600 border-b border-slate-200 whitespace-nowrap bg-slate-50 sub-card sticky left-0 z-10">${t('飛場', 'Slope')}</th>
+                ${headerCols}
+              </tr>
+            </thead>
+            <tbody>${bodyRows}</tbody>
+          </table>`;
+      }
+
+      function normalizeSite(s) {
+        if (!s.group) {
+          const m = String(s.name || '').match(/^(.+?)\s*[（(](.+)[）)]$/);
+          if (m) {
+            s.group = m[1].trim();
+            s.name = m[2].trim();
+          } else {
+            s.group = String(s.name || '未分類飛場').trim() || '未分類飛場';
+          }
+        }
+        if (s.lat === undefined) s.lat = '';
+        if (s.lon === undefined) s.lon = '';
+        return s;
+      }
+
+      function siteDisplayName(s) {
+        const g = (s.group || '').trim();
+        const n = (s.name || '').trim();
+        if (!g || g === n) return n || g || '未命名飛場';
+        return `${g} — ${n}`;
+      }
+
+      function buildGroupedSiteOptionsHtml(sites, selectedId, includeNone, emptyCG) {
+        const groups = new Map();
+        sites.forEach((s) => {
+          normalizeSite(s);
+          const g = (s.group || '未分類飛場').trim() || '未分類飛場';
+          if (!groups.has(g)) groups.set(g, []);
+          groups.get(g).push(s);
+        });
+        let html = '';
+        if (includeNone) {
+          const cgText = emptyCG !== undefined && emptyCG !== null
+            ? (isEn() ? ` (Empty CG ${Number(emptyCG).toFixed(1)}mm)` : ` (空機 CG ${Number(emptyCG).toFixed(1)}mm)`)
+            : '';
+          const noneLabel = t('無 — 使用飛機基本參數', 'None — Aircraft Base Settings');
+          html += `<option value="${NO_SITE_ID}" ${selectedId === NO_SITE_ID ? 'selected' : ''}>${noneLabel}${cgText}</option>`;
+        }
+        groups.forEach((list, gName) => {
+          html += `<optgroup label="${escapeHtml(gName)}">`;
+          list.forEach((s) => {
+            const label = siteDisplayName(s);
+            html += `<option value="${s.id}" ${s.id === selectedId ? 'selected' : ''}>${escapeHtml(label)} (CG ${Number(s.targetCG).toFixed(1)}mm)</option>`;
+          });
+          html += `</optgroup>`;
+        });
+        return html;
+      }
+
+      function normalizeChamber(ch) {
+        const isNose = ch.type === 'nose' || Number(ch.pos) < 0;
+        if (!ch.sideMode) {
+          ch.sideMode = isNose ? 'center' : 'lr';
+        }
+        if (ch.sideMode === 'lr') {
+          if (ch.leftCount === undefined || ch.rightCount === undefined) {
+            const oldC = Number(ch.count) || 0;
+            if (ch.isPair) {
+              ch.leftCount = oldC;
+              ch.rightCount = oldC;
+            } else {
+              ch.leftCount = Math.ceil(oldC / 2);
+              ch.rightCount = Math.floor(oldC / 2);
+            }
+          }
+          ch.leftCount = Math.max(0, Math.min(ch.maxCount, Number(ch.leftCount) || 0));
+          ch.rightCount = Math.max(0, Math.min(ch.maxCount, Number(ch.rightCount) || 0));
+        } else {
+          ch.count = Math.max(0, Math.min(ch.maxCount, Number(ch.count) || 0));
+        }
+        return ch;
+      }
+
+      function loadState() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            if (parsed && Array.isArray(parsed.aircrafts) && parsed.aircrafts.length > 0) {
+              parsed.aircrafts.forEach(ac => {
+                (ac.chambers || []).forEach(normalizeChamber);
+                (ac.sites || []).forEach(normalizeSite);
+              });
+              if (!Array.isArray(parsed.customForecastSites)) parsed.customForecastSites = [];
+              if (parsed.lang !== 'en' && parsed.lang !== 'zh') parsed.lang = 'zh';
+              return parsed;
+            }
+          }
+        } catch (e) { /* ignore storage errors */ }
+        return createDefaultData();
+      }
+
+      function saveState() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        } catch (e) { /* ignore storage errors */ }
+      }
+
+      function getAircraft() {
+        let ac = state.aircrafts.find(a => a.id === state.selectedAircraftId);
+        if (!ac) {
+          ac = state.aircrafts[0];
+          state.selectedAircraftId = ac.id;
+        }
+        return ac;
+      }
+
+      function getSite(ac) {
+        if (!ac.sites || ac.sites.length === 0) {
+          ac.sites = [{ id: uid('site'), group: '預設飛場', name: '一般', targetCG: ac.emptyCG, defaultBallast: 0, lat: '', lon: '', note: '' }];
+        }
+        if (!ac.selectedSiteId || ac.selectedSiteId === NO_SITE_ID) {
+          ac.selectedSiteId = NO_SITE_ID;
+          return {
+            id: NO_SITE_ID,
+            isNone: true,
+            group: '',
+            name: t('無（飛機基本參數）', 'None (Aircraft Base Settings)'),
+            targetCG: Number(ac.emptyCG) || 100,
+            defaultBallast: 0,
+            lat: '',
+            lon: '',
+            note: t('使用飛機空機重心與基本設定參數', 'Using aircraft empty CG and base specifications')
+          };
+        }
+        let s = ac.sites.find(x => x.id === ac.selectedSiteId);
+        if (!s) {
+          s = ac.sites[0];
+          ac.selectedSiteId = s.id;
+        }
+        return s;
+      }
+
+      function isLRChamber(ch) {
+        return ch.sideMode === 'lr' || (ch.sideMode !== 'center' && ch.type !== 'nose' && Number(ch.pos) >= 0);
+      }
+
+      function chamberTotalBlocks(ch) {
+        return isLRChamber(ch) ? ((Number(ch.leftCount) || 0) + (Number(ch.rightCount) || 0)) : (Number(ch.count) || 0);
+      }
+
+      function chamberMaxTotalBlocks(ch) {
+        const m = Math.max(0, Number(ch.maxCount) || 0);
+        return isLRChamber(ch) ? m * 2 : m;
+      }
+
+      function computeMetrics(ac) {
+        let wBallast = 0;
+        let wLeft = 0;
+        let wRight = 0;
+        let moment = Number(ac.emptyWeight) * Number(ac.emptyCG);
+        ac.chambers.forEach((ch) => {
+          const uw = Number(ch.unitWeight) || 0;
+          if (isLRChamber(ch)) {
+            const lc = Number(ch.leftCount) || 0;
+            const rc = Number(ch.rightCount) || 0;
+            const wl = lc * uw;
+            const wr = rc * uw;
+            wLeft += wl;
+            wRight += wr;
+            const w = wl + wr;
+            wBallast += w;
+            moment += w * Number(ch.pos);
+          } else {
+            const c = Number(ch.count) || 0;
+            const w = c * uw;
+            wBallast += w;
+            moment += w * Number(ch.pos);
+          }
+        });
+        const totalWeight = Number(ac.emptyWeight) + wBallast;
+        const cg = totalWeight > 0 ? moment / totalWeight : Number(ac.emptyCG);
+        const wingLoading = ac.wingArea > 0 ? totalWeight / Number(ac.wingArea) : 0;
+        return { wBallast, wLeft, wRight, lrDiff: wRight - wLeft, totalWeight, cg, wingLoading };
+      }
+
+      function maxBallastCapacity(ac) {
+        return ac.chambers.reduce((sum, ch) => {
+          if (ch.enabled === false) return sum;
+          return sum + chamberMaxTotalBlocks(ch) * (Number(ch.unitWeight) || 0);
+        }, 0);
+      }
+
+      function showToast(msg) {
+        const box = document.getElementById('toastBox');
+        const txt = document.getElementById('toastText');
+        txt.textContent = msg;
+        box.classList.remove('opacity-0');
+        box.classList.add('opacity-100');
+        if (toastTimer) clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => {
+          box.classList.remove('opacity-100');
+          box.classList.add('opacity-0');
+        }, 2200);
+      }
+
+      function openConfirmModal(title, message, onConfirm) {
+        document.getElementById('modalTitle').textContent = title;
+        document.getElementById('modalMessage').textContent = message;
+        modalCallback = onConfirm;
+        document.getElementById('modalBackdrop').classList.remove('hidden');
+      }
+
+      function closeConfirmModal() {
+        document.getElementById('modalBackdrop').classList.add('hidden');
+        modalCallback = null;
+      }
+
+      function applyTheme() {
+        const body = document.body;
+        const sun = document.getElementById('iconSun');
+        const moon = document.getElementById('iconMoon');
+        if (state.darkMode) {
+          body.classList.add('dark-mode');
+          sun.classList.remove('hidden');
+          moon.classList.add('hidden');
+        } else {
+          body.classList.remove('dark-mode');
+          sun.classList.add('hidden');
+          moon.classList.remove('hidden');
+        }
+      }
+
+      // ========================
+      // RENDERING
+      // ========================
+      function renderSelectors() {
+        const selAc = document.getElementById('selectAircraft');
+        const selSite = document.getElementById('selectSite');
+        const ac = getAircraft();
+        const site = getSite(ac);
+
+        selAc.innerHTML = state.aircrafts.map(a =>
+          `<option value="${a.id}" ${a.id === ac.id ? 'selected' : ''}>${escapeHtml(a.name)} (${a.emptyWeight}g)</option>`
+        ).join('');
+
+        selSite.innerHTML = buildGroupedSiteOptionsHtml(ac.sites, site.id, true, ac.emptyCG);
+      }
+
+      function renderSummary() {
+        const ac = getAircraft();
+        const site = getSite(ac);
+        const m = computeMetrics(ac);
+        const delta = m.cg - Number(site.targetCG);
+
+        document.getElementById('summarySiteBadge').textContent = siteDisplayName(site);
+        document.getElementById('headerSiteName').textContent = t('即時天氣／風況', 'Live Weather / Wind');
+        document.getElementById('summarySiteNote').textContent = site.note || '';
+        document.getElementById('statCurrentCG').textContent = m.cg.toFixed(2);
+        document.getElementById('statTargetCG').textContent = Number(site.targetCG).toFixed(1);
+        document.getElementById('statEmptyCG').textContent = Number(ac.emptyCG).toFixed(1);
+        document.getElementById('statTotalWeight').textContent = Math.round(m.totalWeight);
+        document.getElementById('statBallastWeight').textContent = Math.round(m.wBallast);
+        document.getElementById('statWingLoading').textContent = m.wingLoading.toFixed(1);
+
+        const deltaEl = document.getElementById('statCGDelta');
+        const absD = Math.abs(delta);
+        if (absD < 0.05) {
+          deltaEl.textContent = t('精準命中 (0.00 mm)', 'On Target (0.00 mm)');
+          deltaEl.className = 'text-xs font-semibold tabular-nums mt-0.5 text-emerald-600';
+        } else if (delta > 0) {
+          deltaEl.textContent = isEn() ? `Tail Heavy +${delta.toFixed(2)} mm` : `偏後 +${delta.toFixed(2)} mm`;
+          deltaEl.className = `text-xs font-semibold tabular-nums mt-0.5 ${absD > 1.0 ? 'text-rose-600' : 'text-amber-600'}`;
+        } else {
+          deltaEl.textContent = isEn() ? `Nose Heavy ${delta.toFixed(2)} mm` : `偏前 ${delta.toFixed(2)} mm`;
+          deltaEl.className = `text-xs font-semibold tabular-nums mt-0.5 ${absD > 1.0 ? 'text-rose-600' : 'text-blue-600'}`;
+        }
+
+        const wlStatus = document.getElementById('statWingLoadingStatus');
+        if (m.wingLoading > 75) {
+          wlStatus.textContent = t('超過 FAI 75 上限！', 'Exceeds FAI 75 limit!');
+          wlStatus.className = 'text-[11px] font-bold mt-0.5 text-rose-600';
+        } else if (m.wingLoading > 68) {
+          wlStatus.textContent = t('接近 FAI 上限', 'Near FAI limit');
+          wlStatus.className = 'text-[11px] font-semibold mt-0.5 text-amber-600';
+        } else {
+          wlStatus.textContent = isEn() ? `FAI Legal (${ac.wingArea} dm²)` : `符合規範 (${ac.wingArea} dm²)`;
+          wlStatus.className = 'text-[11px] font-medium mt-0.5 text-emerald-600';
+        }
+
+        // Gauge marker (-3mm to +3mm mapped to 4%..96%)
+        const clamped = Math.max(-3, Math.min(3, delta));
+        const pct = 50 + (clamped / 3) * 46;
+        const marker = document.getElementById('cgGaugeMarker');
+        marker.style.left = pct + '%';
+        marker.className = 'absolute top-0 bottom-0 w-3 -ml-1.5 rounded-full shadow transition-all duration-200 ' +
+          (absD < 0.15 ? 'bg-emerald-500' : absD < 0.8 ? 'bg-amber-500' : 'bg-rose-500');
+
+        // Nose trim hint
+        const hintEl = document.getElementById('cgTrimHint');
+        if (absD >= 0.05) {
+          const nosePos = -420;
+          const trimG = (m.totalWeight * (Number(site.targetCG) - m.cg)) / (nosePos - Number(site.targetCG));
+          if (Math.abs(trimG) < 200) {
+            hintEl.textContent = trimG > 0
+              ? (isEn() ? `Add ~${trimG.toFixed(1)}g nose to zero` : `機頭加約 ${trimG.toFixed(1)}g 可歸零`)
+              : (isEn() ? `Remove ~${Math.abs(trimG).toFixed(1)}g nose to zero` : `機頭減約 ${Math.abs(trimG).toFixed(1)}g 可歸零`);
+          } else {
+            hintEl.textContent = '';
+          }
+        } else {
+          hintEl.textContent = t('重心完美平衡', 'CG Perfectly Balanced');
+        }
+
+        // Lateral balance readout
+        document.getElementById('statLRWeights').textContent = isEn()
+          ? `L ${Math.round(m.wLeft)}g / R ${Math.round(m.wRight)}g`
+          : `左 ${Math.round(m.wLeft)}g / 右 ${Math.round(m.wRight)}g`;
+        const lrBadge = document.getElementById('statLRBalanceBadge');
+        const absLR = Math.abs(m.lrDiff);
+        if (absLR < 1) {
+          lrBadge.textContent = t('左右平衡 (0g)', 'Balanced (0g)');
+          lrBadge.className = 'px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800 tabular-nums';
+        } else {
+          const heavySide = m.lrDiff > 0 ? t('右翼偏重', 'Right Heavy') : t('左翼偏重', 'Left Heavy');
+          lrBadge.textContent = `${heavySide} +${Math.round(absLR)}g`;
+          lrBadge.className = 'px-2 py-0.5 rounded-full text-[11px] font-bold tabular-nums ' +
+            (absLR <= 50 ? 'bg-amber-100 text-amber-800' : 'bg-rose-100 text-rose-800');
+        }
+      }
+
+      function buildGliderSvgMarkup(ac, site, m) {
+        // Exact 1:1 uniform scale from Weberschock Device technical drawing (0.19 px/mm):
+        // Wingspan 2990mm = 568px, Length 1432mm = 272px (Nose 349mm=66.3px, Chord 240mm=45.6px, Boom 702mm=133.4px, Tail 580mm=110px)
+        const leY = 80.3;
+        const scale = 0.19;
+        const mapY = (mm) => {
+          return Math.min(282, Math.max(18, leY + mm * scale));
+        };
+
+        const targetY = mapY(Number(site.targetCG));
+        const currY = mapY(m.cg);
+
+        function drawDiscreteSlots(xStart, yCenter, totalW, numSlots, filledCount, fillColor, fillFromRight) {
+          if (numSlots <= 0) return '';
+          const gap = numSlots > 6 ? 1.5 : 2.2;
+          const slotW = Math.max(4, (totalW - gap * (numSlots - 1)) / numSlots);
+          let out = '';
+          for (let i = 0; i < numSlots; i++) {
+            const idxFromInboard = fillFromRight ? (numSlots - 1 - i) : i;
+            const isFilled = idxFromInboard < filledCount;
+            const sx = xStart + i * (slotW + gap);
+            out += `<rect x="${sx.toFixed(1)}" y="${(yCenter - 3.5).toFixed(1)}" width="${slotW.toFixed(1)}" height="7" rx="1.6" fill="${isFilled ? fillColor : '#0f172a'}" stroke="${isFilled ? '#fef3c7' : '#64748b'}" stroke-width="${isFilled ? '0.9' : '0.95'}"/>`;
+          }
+          return out;
+        }
+
+        // Prevent close-by chambers in the same span zone (joiner vs wing) from overlapping vertically at true 1:1 scale
+        const usedYByZone = { joiner: [], wing: [], center: [] };
+        function resolveSlotY(rawY, zone) {
+          let y = rawY;
+          const minSep = 8.5;
+          for (let iter = 0; iter < 6; iter++) {
+            let bumped = false;
+            for (const py of usedYByZone[zone]) {
+              if (Math.abs(y - py) < minSep) {
+                y = py + (y >= py ? minSep : -minSep);
+                bumped = true;
+              }
+            }
+            if (!bumped) break;
+          }
+          usedYByZone[zone].push(y);
+          return y;
+        }
+
+        let chambersMarkup = '';
+        let legendItems = [];
+        ac.chambers.forEach((ch) => {
+          const rawY = mapY(Number(ch.pos));
+          const isJoiner = ch.type === 'joiner' || ch.name.toLowerCase().includes('joiner');
+          const maxC = Math.max(1, Number(ch.maxCount) || 1);
+
+          if (!isLRChamber(ch)) {
+            const y = resolveSlotY(rawY, 'center');
+            const cnt = Math.max(0, Math.min(maxC, Number(ch.count) || 0));
+            chambersMarkup += drawDiscreteSlots(282, y, 36, Math.min(maxC, 5), Math.min(cnt, 5), '#f59e0b', false);
+            legendItems.push({ color: '#f59e0b', label: `${ch.name} ${cnt}/${maxC}` });
+          } else {
+            const zone = isJoiner ? 'joiner' : 'wing';
+            const y = resolveSlotY(rawY, zone);
+            const fillColor = isJoiner ? '#f59e0b' : '#38bdf8';
+            const lc = Math.max(0, Math.min(maxC, Number(ch.leftCount) || 0));
+            const rc = Math.max(0, Math.min(maxC, Number(ch.rightCount) || 0));
+
+            if (isJoiner) {
+              chambersMarkup += drawDiscreteSlots(236, y, 54, maxC, lc, fillColor, true);
+              chambersMarkup += drawDiscreteSlots(310, y, 54, maxC, rc, fillColor, false);
+            } else {
+              chambersMarkup += drawDiscreteSlots(118, y, 92, maxC, lc, fillColor, true);
+              chambersMarkup += drawDiscreteSlots(390, y, 92, maxC, rc, fillColor, false);
+            }
+            legendItems.push({ color: fillColor, label: `${ch.name} L${lc}/R${rc}` });
+          }
+        });
+
+        // Clean non-overlapping bottom legend strip
+        const legendCount = Math.min(legendItems.length, 5);
+        const cellW = legendCount > 0 ? 576 / legendCount : 576;
+        const legendMarkup = legendItems.slice(0, 5).map((item, idx) => {
+          const x = 14 + idx * cellW;
+          return `
+            <circle cx="${x + 5}" cy="306" r="3.5" fill="${item.color}"/>
+            <text x="${x + 13}" y="309.5" fill="#e2e8f0" font-size="9.5" font-weight="600" font-family="Inter,sans-serif">${escapeHtml(item.label)}</text>
+          `;
+        }).join('');
+
+        let bgMarkup = '';
+        if (ac.customImage) {
+          const imgSc = (Number(ac.imgScale) || 100) / 100;
+          const offY = Number(ac.imgOffsetY) || 0;
+          const opacity = Math.max(0.15, Math.min(1, (Number(ac.imgOpacity) || 75) / 100));
+          const rot = Number(ac.imgRotate) || 0;
+          bgMarkup = `
+            <g transform="translate(300, ${150 + offY}) rotate(${rot}) scale(${imgSc}) translate(-300, -150)" opacity="${opacity}">
+              <image href="${escapeHtml(ac.customImage)}" x="10" y="10" width="580" height="280" preserveAspectRatio="xMidYMid meet" />
+            </g>
+          `;
+        } else {
+          // Exact 1:1 Weberschock Device F3B/F3F top-view planform (2990mm span x 1432mm fuselage length @ 0.19 px/mm)
+          bgMarkup = `
+            <g>
+              <!-- Elliptical-tapered main wing (span 568px, root chord 45.6px: LE y=80.3, TE y=125.9) -->
+              <path d="M300 80.3 C392 80.3 514 82.8 574 96.5 C583 98.8 586 104 582 108.5 C578 112 560 114.8 524 117.5 C462 122 384 125.5 300 125.9 C216 125.5 138 122 76 117.5 C40 114.8 22 112 18 108.5 C14 104 17 98.8 26 96.5 C86 82.8 208 80.3 300 80.3 Z"
+                fill="#1e293b" stroke="#64748b" stroke-width="1.4"/>
+              <!-- Wing flap & aileron hinge line + 600mm (114px) split ticks -->
+              <path d="M36 109.5 Q168 115.5 294 117.2 M306 117.2 Q432 115.5 564 109.5" fill="none" stroke="#475569" stroke-width="0.9"/>
+              <line x1="186" y1="113" x2="186" y2="123.5" stroke="#475569" stroke-width="0.9"/>
+              <line x1="414" y1="113" x2="414" y2="123.5" stroke="#475569" stroke-width="0.9"/>
+              <!-- True-scale universal rounded elliptical tailplane (span 110px @ y=259..283) -->
+              <path d="M300 259.3 C328 259.3 352 265 355 274 C356.5 279.5 350 283.5 336 283.5 L264 283.5 C250 283.5 243.5 279.5 245 274 C248 265 272 259.3 300 259.3 Z"
+                fill="#1e293b" stroke="#64748b" stroke-width="1.3"/>
+              <line x1="248" y1="276" x2="352" y2="276" stroke="#475569" stroke-width="0.85"/>
+              <!-- True-scale slender fuselage (nose y=14 -> LE y=80.3 -> TE y=125.9 -> tail end y=286.1, total 272.1px) -->
+              <path d="M300 14 C302.8 14 305.5 42 306.5 80.3 L305.8 125.9 L302.2 284 C301.5 286.5 298.5 286.5 297.8 284 L294.2 125.9 L293.5 80.3 C294.5 42 297.2 14 300 14 Z"
+                fill="#273549" stroke="#94a3b8" stroke-width="1.2"/>
+            </g>
+          `;
+        }
+
+        return `
+          ${bgMarkup}
+          <!-- LE Reference Line -->
+          <line x1="15" y1="${leY}" x2="585" y2="${leY}" stroke="#94a3b8" stroke-dasharray="3 3" stroke-width="1.1"/>
+          <text x="18" y="${leY - 5}" fill="#cbd5e1" font-size="10" font-weight="600" font-family="Inter,sans-serif">LE 0 mm</text>
+          <!-- Chambers -->
+          ${chambersMarkup}
+          <!-- Target CG Line -->
+          <line x1="16" y1="${targetY}" x2="584" y2="${targetY}" stroke="#10b981" stroke-dasharray="5 3" stroke-width="1.6"/>
+          <text x="18" y="${targetY + 14}" fill="#34d399" font-size="10" font-weight="700" font-family="Inter,sans-serif">${t('目標', 'Target')} ${Number(site.targetCG).toFixed(1)}mm</text>
+          <!-- Current CG Marker -->
+          <line x1="95" y1="${currY}" x2="505" y2="${currY}" stroke="#3b82f6" stroke-width="1.8"/>
+          <circle cx="300" cy="${currY}" r="5" fill="#3b82f6" stroke="#ffffff" stroke-width="1.6"/>
+          <text x="582" y="${currY + 14}" text-anchor="end" fill="#60a5fa" font-size="10" font-weight="700" font-family="Inter,sans-serif">${t('目前', 'Current')} ${m.cg.toFixed(2)}mm</text>
+          <!-- Legend Bar -->
+          <rect x="6" y="295" width="588" height="20" rx="5" fill="#0f172a" fill-opacity="0.88"/>
+          ${legendMarkup}
+        `;
+      }
+
+      function renderGliderSvg() {
+        const ac = getAircraft();
+        const site = getSite(ac);
+        const m = computeMetrics(ac);
+        const markup = buildGliderSvgMarkup(ac, site, m);
+        const mainSvg = document.getElementById('gliderSvg');
+        if (mainSvg) mainSvg.innerHTML = markup;
+        const previewSvg = document.getElementById('manageGliderPreviewSvg');
+        if (previewSvg) previewSvg.innerHTML = markup;
+      }
+
+      function renderManualChambers() {
+        const container = document.getElementById('manualChambersList');
+        const ac = getAircraft();
+        if (!ac.chambers || ac.chambers.length === 0) {
+          container.innerHTML = `<p class="text-xs text-slate-500">尚未設定壓倉，請到「機隊與飛場設定」新增。</p>`;
+          return;
+        }
+        container.innerHTML = ac.chambers.map((ch, idx) => {
+          const uw = Number(ch.unitWeight) || 0;
+          if (!isLRChamber(ch)) {
+            const cnt = Number(ch.count) || 0;
+            const totalW = cnt * uw;
+            const slotsHtml = Array.from({ length: ch.maxCount }, (_, i) =>
+              `<span class="h-2 flex-1 rounded-full ${i < cnt ? 'bg-amber-500' : 'bg-slate-200'}"></span>`
+            ).join('');
+            return `
+              <div class="sub-card bg-slate-50 rounded-xl border border-slate-200/80 p-3 flex flex-col gap-2">
+                <div class="flex items-center justify-between gap-2">
+                  <div class="min-w-0">
+                    <div class="flex items-center gap-1.5">
+                      <span class="font-bold text-sm truncate">${escapeHtml(ch.name)}</span>
+                      <span class="text-[11px] px-1.5 py-0.5 rounded bg-slate-200/80 text-slate-700 font-medium tabular-nums">${Number(ch.pos).toFixed(1)} mm</span>
+                    </div>
+                    <div class="text-[11px] text-slate-500 muted-text mt-0.5 tabular-nums">中線單艙 ${uw}g/塊 ・ 目前 +${totalW}g</div>
+                  </div>
+                  <div class="flex items-center gap-2 shrink-0">
+                    <button type="button" data-ch-side="center" data-ch-dec="${idx}" class="w-9 h-9 rounded-xl bg-white border border-slate-300 hover:bg-slate-100 active:scale-95 text-slate-800 font-bold text-lg flex items-center justify-center shadow-xs disabled:opacity-40" ${cnt <= 0 ? 'disabled' : ''}>−</button>
+                    <div class="w-10 text-center font-extrabold text-base tabular-nums">${cnt}<span class="text-[11px] font-normal text-slate-400">/${ch.maxCount}</span></div>
+                    <button type="button" data-ch-side="center" data-ch-inc="${idx}" class="w-9 h-9 rounded-xl bg-blue-600 hover:bg-blue-700 active:scale-95 text-white font-bold text-lg flex items-center justify-center shadow-xs disabled:opacity-40" ${cnt >= ch.maxCount ? 'disabled' : ''}>+</button>
+                  </div>
+                </div>
+                <div class="flex gap-1">${slotsHtml}</div>
+              </div>
+            `;
+          }
+
+          const lc = Number(ch.leftCount) || 0;
+          const rc = Number(ch.rightCount) || 0;
+          const totalW = (lc + rc) * uw;
+          const leftSlots = Array.from({ length: ch.maxCount }, (_, i) =>
+            `<span class="h-2 flex-1 rounded-full ${i < lc ? 'bg-blue-600' : 'bg-slate-200'}"></span>`
+          ).reverse().join('');
+          const rightSlots = Array.from({ length: ch.maxCount }, (_, i) =>
+            `<span class="h-2 flex-1 rounded-full ${i < rc ? 'bg-blue-600' : 'bg-slate-200'}"></span>`
+          ).join('');
+
+          return `
+            <div class="sub-card bg-slate-50 rounded-xl border border-slate-200/80 p-3 flex flex-col gap-2.5">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <div class="min-w-0">
+                  <div class="flex items-center gap-1.5">
+                    <span class="font-bold text-sm truncate">${escapeHtml(ch.name)}</span>
+                    <span class="text-[11px] px-1.5 py-0.5 rounded bg-slate-200/80 text-slate-700 font-medium tabular-nums">${Number(ch.pos).toFixed(1)} mm</span>
+                    ${lc !== rc ? `<span class="text-[10px] px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 font-bold">交錯 L${lc}/R${rc}</span>` : ''}
+                  </div>
+                  <div class="text-[11px] text-slate-500 muted-text mt-0.5 tabular-nums">單塊 ${uw}g（單側上限 ${ch.maxCount}） ・ 目前 +${totalW}g</div>
+                </div>
+                <div class="flex items-center gap-1 shrink-0">
+                  <button type="button" data-ch-pair-dec="${idx}" title="左右各減1塊" class="px-2 py-1 rounded-lg bg-slate-200 hover:bg-slate-300 text-slate-700 text-[11px] font-bold disabled:opacity-40" ${(lc <= 0 && rc <= 0) ? 'disabled' : ''}>成對−1</button>
+                  <button type="button" data-ch-pair-inc="${idx}" title="左右各加1塊" class="px-2 py-1 rounded-lg bg-slate-200 hover:bg-slate-300 text-slate-700 text-[11px] font-bold disabled:opacity-40" ${(lc >= ch.maxCount && rc >= ch.maxCount) ? 'disabled' : ''}>成對+1</button>
+                </div>
+              </div>
+
+              <div class="grid grid-cols-2 gap-2.5">
+                <div class="bg-white/80 rounded-lg border border-slate-200/80 p-2 space-y-1.5">
+                  <div class="flex items-center justify-between gap-1">
+                    <span class="text-xs font-bold text-slate-600">左翼 L</span>
+                    <div class="flex items-center gap-1.5">
+                      <button type="button" data-ch-side="left" data-ch-dec="${idx}" class="w-8 h-8 rounded-lg bg-white border border-slate-300 hover:bg-slate-100 active:scale-95 text-slate-800 font-bold text-base flex items-center justify-center disabled:opacity-40" ${lc <= 0 ? 'disabled' : ''}>−</button>
+                      <span class="w-8 text-center font-extrabold text-sm tabular-nums text-slate-900">${lc}<span class="text-[10px] font-normal text-slate-400">/${ch.maxCount}</span></span>
+                      <button type="button" data-ch-side="left" data-ch-inc="${idx}" class="w-8 h-8 rounded-lg bg-blue-600 hover:bg-blue-700 active:scale-95 text-white font-bold text-base flex items-center justify-center disabled:opacity-40" ${lc >= ch.maxCount ? 'disabled' : ''}>+</button>
+                    </div>
+                  </div>
+                  <div class="flex gap-1">${leftSlots}</div>
+                </div>
+
+                <div class="bg-white/80 rounded-lg border border-slate-200/80 p-2 space-y-1.5">
+                  <div class="flex items-center justify-between gap-1">
+                    <span class="text-xs font-bold text-slate-600">右翼 R</span>
+                    <div class="flex items-center gap-1.5">
+                      <button type="button" data-ch-side="right" data-ch-dec="${idx}" class="w-8 h-8 rounded-lg bg-white border border-slate-300 hover:bg-slate-100 active:scale-95 text-slate-800 font-bold text-base flex items-center justify-center disabled:opacity-40" ${rc <= 0 ? 'disabled' : ''}>−</button>
+                      <span class="w-8 text-center font-extrabold text-sm tabular-nums text-slate-900">${rc}<span class="text-[10px] font-normal text-slate-400">/${ch.maxCount}</span></span>
+                      <button type="button" data-ch-side="right" data-ch-inc="${idx}" class="w-8 h-8 rounded-lg bg-blue-600 hover:bg-blue-700 active:scale-95 text-white font-bold text-base flex items-center justify-center disabled:opacity-40" ${rc >= ch.maxCount ? 'disabled' : ''}>+</button>
+                    </div>
+                  </div>
+                  <div class="flex gap-1">${rightSlots}</div>
+                </div>
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
+
+      function renderOptimizeInputs() {
+        const ac = getAircraft();
+        const site = getSite(ac);
+        const maxCap = maxBallastCapacity(ac);
+
+        document.getElementById('optTargetCG').value = Number(site.targetCG).toFixed(1);
+        const slider = document.getElementById('optWeightSlider');
+        slider.max = Math.max(200, maxCap);
+        document.getElementById('optMaxCapLabel').textContent = isEn() ? `Max Ballast: ${maxCap} g` : `最大可壓倉: ${maxCap} g`;
+
+        const defaultB = Math.max(0, Number(site.defaultBallast) || 0);
+        const curBallast = Math.min(maxCap, defaultB);
+        slider.value = curBallast;
+        syncOptWeightDisplay(curBallast);
+
+        const chips = [0, 200, 400, 600, 800, 1000, 1200, 1500].filter(v => v <= maxCap + 100);
+        document.getElementById('optQuickChips').innerHTML = chips.map(v =>
+          `<button type="button" data-opt-chip="${v}" class="px-2.5 py-1 rounded-lg bg-slate-200 hover:bg-slate-300 text-slate-800 text-xs font-semibold tabular-nums">${v === 0 ? '0g' : '+' + v + 'g'}</button>`
+        ).join('');
+      }
+
+      function syncOptWeightDisplay(ballastVal) {
+        const ac = getAircraft();
+        const input = document.getElementById('optTargetWeight');
+        const label = document.getElementById('optWeightLabel');
+        const toggleBtn = document.getElementById('btnToggleWeightMode');
+        if (optWeightIsTotal) {
+          label.textContent = t('目標總起飛重量 (g)', 'Target Flying Weight (g)');
+          toggleBtn.textContent = t('切換為輸入壓倉重', 'Switch to Ballast');
+          input.value = Math.round(Number(ac.emptyWeight) + ballastVal);
+        } else {
+          label.textContent = t('目標壓倉重量 (g)', 'Target Ballast Weight (g)');
+          toggleBtn.textContent = t('切換為輸入總重', 'Switch to Total Wt');
+          input.value = Math.round(ballastVal);
+        }
+      }
+
+      function renderShiftInputs() {
+        const ac = getAircraft();
+        const m = computeMetrics(ac);
+        const targetInput = document.getElementById('shiftTargetCG');
+        if (!targetInput.value) {
+          targetInput.value = (m.cg - 1.0).toFixed(1);
+        }
+        const btnCur = document.getElementById('btnShiftModeCurrent');
+        const btnEmp = document.getElementById('btnShiftModeEmpty');
+        if (shiftFromMode === 'current') {
+          btnCur.className = 'py-2 rounded-lg text-xs sm:text-sm font-bold bg-white text-blue-600 shadow-xs transition';
+          btnEmp.className = 'py-2 rounded-lg text-xs sm:text-sm font-bold text-slate-500 hover:text-slate-800 transition';
+        } else {
+          btnEmp.className = 'py-2 rounded-lg text-xs sm:text-sm font-bold bg-white text-blue-600 shadow-xs transition';
+          btnCur.className = 'py-2 rounded-lg text-xs sm:text-sm font-bold text-slate-500 hover:text-slate-800 transition';
+        }
+      }
+
+      function renderManageView() {
+        const ac = getAircraft();
+        document.getElementById('editPlaneName').value = ac.name;
+        document.getElementById('editPlaneEmptyWeight').value = ac.emptyWeight;
+        document.getElementById('editPlaneEmptyCG').value = ac.emptyCG;
+        document.getElementById('editPlaneArea').value = ac.wingArea;
+
+        // Visual & Custom Image controls
+
+        const sc = Number(ac.imgScale) || 100;
+        const oy = Number(ac.imgOffsetY) || 0;
+        const op = Number(ac.imgOpacity) || 75;
+        const rot = Number(ac.imgRotate) || 0;
+        document.getElementById('sliderImgScale').value = sc;
+        document.getElementById('valImgScale').textContent = sc + '%';
+        document.getElementById('sliderImgOffsetY').value = oy;
+        document.getElementById('valImgOffsetY').textContent = (oy > 0 ? '+' : '') + oy + ' px';
+        document.getElementById('sliderImgOpacity').value = op;
+        document.getElementById('valImgOpacity').textContent = op + '%';
+        document.getElementById('valImgRotate').textContent = rot + '°';
+        document.querySelectorAll('.img-rot-btn').forEach(btn => {
+          const isAct = Number(btn.dataset.imgRot) === rot;
+          btn.className = 'img-rot-btn py-1 rounded-lg text-xs font-bold transition ' +
+            (isAct ? 'bg-blue-600 text-white' : 'bg-slate-200 hover:bg-slate-300 text-slate-800');
+        });
+        renderGliderSvg();
+
+        // Grouped Sites Menu & Single Active Site Editor
+        const rawSite = getSite(ac);
+        const activeSite = rawSite.isNone ? ac.sites[0] : rawSite;
+        const activeIdx = ac.sites.findIndex(x => x.id === activeSite.id);
+        const groupMap = new Map();
+        ac.sites.forEach(st => {
+          normalizeSite(st);
+          const g = (st.group || '未分類飛場').trim() || '未分類飛場';
+          if (!groupMap.has(g)) groupMap.set(g, []);
+          groupMap.get(g).push(st);
+        });
+
+        const groupTabsEl = document.getElementById('manageSiteGroupTabs');
+        groupTabsEl.innerHTML = Array.from(groupMap.entries()).map(([gName, list]) => {
+          const isCurGroup = (activeSite.group || '未分類飛場').trim() === gName;
+          return `<button type="button" data-site-group-pick="${escapeHtml(gName)}" class="px-2.5 py-1 rounded-lg text-xs font-bold transition ${isCurGroup ? 'bg-blue-600 text-white shadow-xs' : 'bg-slate-200 hover:bg-slate-300 text-slate-700'}">${escapeHtml(gName)} <span class="opacity-75">(${list.length})</span></button>`;
+        }).join('');
+
+        const selManageSite = document.getElementById('selectManageSite');
+        selManageSite.innerHTML = buildGroupedSiteOptionsHtml(ac.sites, activeSite.id);
+
+        const s = activeSite;
+        const idx = activeIdx;
+        const sitesEl = document.getElementById('manageSitesList');
+        sitesEl.innerHTML = `
+          <div class="sub-card bg-slate-50 rounded-xl border border-slate-200 p-3 space-y-2.5">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              <div>
+                <label class="text-[10px] text-slate-500 block mb-0.5">飛場群組名稱（如：乳姑山、南寮）</label>
+                <input type="text" data-site-field="group" data-site-idx="${idx}" value="${escapeHtml(s.group || '')}" placeholder="飛場名稱" class="input-field w-full rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs font-bold" />
+              </div>
+              <div>
+                <label class="text-[10px] text-slate-500 block mb-0.5">風況 / 情境名稱（如：微風、強風）</label>
+                <input type="text" data-site-field="name" data-site-idx="${idx}" value="${escapeHtml(s.name || '')}" placeholder="情境名稱" class="input-field w-full rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs font-semibold" />
+              </div>
+            </div>
+            <div class="grid grid-cols-2 gap-2">
+              <div>
+                <label class="text-[10px] text-slate-500 block mb-0.5">目標重心 CG (mm)</label>
+                <input type="text" inputmode="decimal" autocomplete="off" spellcheck="false" data-site-field="targetCG" data-site-idx="${idx}" value="${s.targetCG}" class="input-field w-full rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs font-semibold tabular-nums" />
+              </div>
+              <div>
+                <label class="text-[10px] text-slate-500 block mb-0.5">常用壓倉重量 (g)</label>
+                <input type="text" inputmode="decimal" autocomplete="off" spellcheck="false" data-site-field="defaultBallast" data-site-idx="${idx}" value="${s.defaultBallast || 0}" class="input-field w-full rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs tabular-nums" />
+              </div>
+            </div>
+            <div class="grid grid-cols-2 sm:grid-cols-3 gap-2">
+              <div>
+                <label class="text-[10px] text-slate-500 block mb-0.5">緯度 (Lat)</label>
+                <input type="text" inputmode="decimal" autocomplete="off" spellcheck="false" data-site-field="lat" data-site-idx="${idx}" value="${s.lat !== undefined && s.lat !== '' ? s.lat : ''}" placeholder="24.86843" class="input-field w-full rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs tabular-nums" />
+              </div>
+              <div>
+                <label class="text-[10px] text-slate-500 block mb-0.5">經度 (Lon)</label>
+                <input type="text" inputmode="decimal" autocomplete="off" spellcheck="false" data-site-field="lon" data-site-idx="${idx}" value="${s.lon !== undefined && s.lon !== '' ? s.lon : ''}" placeholder="121.18366" class="input-field w-full rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs tabular-nums" />
+              </div>
+              <div class="col-span-2 sm:col-span-1 flex items-end">
+                <button type="button" data-site-gps="${idx}" class="w-full px-2.5 py-1.5 rounded-lg bg-sky-100 hover:bg-sky-200 text-sky-800 text-xs font-bold transition">📍 帶入目前定位</button>
+              </div>
+            </div>
+            <div class="flex items-center gap-2 pt-0.5">
+              <input type="text" data-site-field="note" data-site-idx="${idx}" value="${escapeHtml(s.note || '')}" placeholder="飛場備註 (風速、舵量提示...)" class="input-field flex-1 rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs" />
+              <button type="button" data-site-del="${idx}" class="px-3 py-1.5 rounded-lg bg-rose-100 hover:bg-rose-200 text-rose-700 text-xs font-bold shrink-0 disabled:opacity-40" ${ac.sites.length <= 1 ? 'disabled' : ''}>刪除</button>
+            </div>
+          </div>
+        `;
+
+        // Chambers
+        const chEl = document.getElementById('manageChambersList');
+        chEl.innerHTML = ac.chambers.map((ch, idx) => `
+          <div class="sub-card bg-slate-50 rounded-xl border border-slate-200 p-3 space-y-2">
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+              <div>
+                <label class="text-[10px] text-slate-500 block">壓倉名稱</label>
+                <input type="text" data-ch-field="name" data-ch-idx="${idx}" value="${escapeHtml(ch.name)}" class="input-field w-full rounded-lg border border-slate-300 px-2 py-1.5 text-xs font-semibold" />
+              </div>
+              <div>
+                <label class="text-[10px] text-slate-500 block">重心位置 (mm)</label>
+                <input type="text" inputmode="decimal" autocomplete="off" spellcheck="false" data-ch-field="pos" data-ch-idx="${idx}" value="${ch.pos}" class="input-field w-full rounded-lg border border-slate-300 px-2 py-1.5 text-xs tabular-nums" />
+              </div>
+              <div>
+                <label class="text-[10px] text-slate-500 block">單塊重量 (g)</label>
+                <input type="text" inputmode="decimal" autocomplete="off" spellcheck="false" data-ch-field="unitWeight" data-ch-idx="${idx}" value="${ch.unitWeight}" class="input-field w-full rounded-lg border border-slate-300 px-2 py-1.5 text-xs tabular-nums" />
+              </div>
+              <div>
+                <label class="text-[10px] text-slate-500 block">${isLRChamber(ch) ? '單側最大塊數' : '最大塊數'}</label>
+                <input type="text" inputmode="numeric" autocomplete="off" spellcheck="false" data-ch-field="maxCount" data-ch-idx="${idx}" value="${ch.maxCount}" class="input-field w-full rounded-lg border border-slate-300 px-2 py-1.5 text-xs tabular-nums" />
+              </div>
+            </div>
+            <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+              <div class="flex items-center gap-2">
+                <select data-ch-field="sideMode" data-ch-idx="${idx}" class="input-field rounded-lg border border-slate-300 px-2 py-1 text-xs">
+                  <option value="lr" ${isLRChamber(ch) ? 'selected' : ''}>左右獨立艙 (L/R)</option>
+                  <option value="center" ${!isLRChamber(ch) ? 'selected' : ''}>中線單艙 (機頭/機身)</option>
+                </select>
+                <select data-ch-field="type" data-ch-idx="${idx}" class="input-field rounded-lg border border-slate-300 px-2 py-1 text-xs">
+                  <option value="joiner" ${ch.type === 'joiner' ? 'selected' : ''}>Joiner 艙</option>
+                  <option value="wing" ${ch.type === 'wing' ? 'selected' : ''}>Wing 艙</option>
+                  <option value="nose" ${ch.type === 'nose' ? 'selected' : ''}>機頭/機身</option>
+                </select>
+              </div>
+              <button type="button" data-ch-del="${idx}" class="px-2.5 py-1 rounded-lg bg-rose-100 hover:bg-rose-200 text-rose-700 text-xs font-bold">刪除</button>
+            </div>
+          </div>
+        `).join('');
+      }
+
+      // ========================
+      // COMBINATORIAL SOLVER (SUPPORTS ASYMMETRIC L/R CROSS-LOADING)
+      // ========================
+      function partitionLeftRight(ac, totalCounts, preferCurrent) {
+        const n = ac.chambers.length;
+        const leftCounts = new Array(n).fill(0);
+        const rightCounts = new Array(n).fill(0);
+        const oddIndices = [];
+
+        for (let i = 0; i < n; i++) {
+          const ch = ac.chambers[i];
+          const k = totalCounts[i] || 0;
+          if (!isLRChamber(ch)) {
+            leftCounts[i] = k; // store center count in leftCounts for simplicity
+            rightCounts[i] = 0;
+          } else {
+            const half = Math.floor(k / 2);
+            leftCounts[i] = half;
+            rightCounts[i] = half;
+            if (k % 2 === 1) oddIndices.push(i);
+          }
+        }
+
+        // Optimal assignment of single leftover odd blocks across Left/Right to minimize |W_L - W_R|
+        let bestDiff = Infinity;
+        let bestMoves = Infinity;
+        let bestMask = 0;
+        const m = oddIndices.length;
+
+        if (m > 0 && m <= 10) {
+          const totalMasks = 1 << m;
+          for (let mask = 0; mask < totalMasks; mask++) {
+            let diff = 0;
+            let moves = 0;
+            for (let b = 0; b < m; b++) {
+              const ci = oddIndices[b];
+              const uw = Number(ac.chambers[ci].unitWeight) || 0;
+              const putRight = (mask & (1 << b)) !== 0;
+              diff += putRight ? uw : -uw;
+              if (preferCurrent) {
+                const nl = leftCounts[ci] + (putRight ? 0 : 1);
+                const nr = rightCounts[ci] + (putRight ? 1 : 0);
+                moves += Math.abs(nl - (Number(ac.chambers[ci].leftCount) || 0)) + Math.abs(nr - (Number(ac.chambers[ci].rightCount) || 0));
+              }
+            }
+            const absD = Math.abs(diff);
+            if (absD < bestDiff - 0.01 || (Math.abs(absD - bestDiff) <= 0.01 && moves < bestMoves)) {
+              bestDiff = absD;
+              bestMoves = moves;
+              bestMask = mask;
+            }
+          }
+          for (let b = 0; b < m; b++) {
+            const ci = oddIndices[b];
+            if ((bestMask & (1 << b)) !== 0) rightCounts[ci] += 1;
+            else leftCounts[ci] += 1;
+          }
+        } else {
+          // Greedy fallback if > 10 odd chambers
+          let diff = 0;
+          for (let b = 0; b < m; b++) {
+            const ci = oddIndices[b];
+            const uw = Number(ac.chambers[ci].unitWeight) || 0;
+            if (diff <= 0) { rightCounts[ci] += 1; diff += uw; }
+            else { leftCounts[ci] += 1; diff -= uw; }
+          }
+        }
+
+        let wL = 0, wR = 0;
+        for (let i = 0; i < n; i++) {
+          if (isLRChamber(ac.chambers[i])) {
+            const uw = Number(ac.chambers[i].unitWeight) || 0;
+            wL += leftCounts[i] * uw;
+            wR += rightCounts[i] * uw;
+          }
+        }
+        return { leftCounts, rightCounts, wL, wR, lrDiff: wR - wL };
+      }
+
+      function enumerateCombinations(ac, strictPair, evaluateFn) {
+        const n = ac.chambers.length;
+        const counts = new Array(n).fill(0);
+        const unitWeights = ac.chambers.map(ch => Number(ch.unitWeight) || 0);
+        const unitMoments = ac.chambers.map((ch, i) => unitWeights[i] * Number(ch.pos));
+        const maxes = ac.chambers.map(ch => (ch.enabled === false ? 0 : chamberMaxTotalBlocks(ch)));
+        const steps = ac.chambers.map(ch => (strictPair && isLRChamber(ch) ? 2 : 1));
+
+        const maxBudget = 220000;
+        let visited = 0;
+
+        const baseW = Number(ac.emptyWeight);
+        const baseM = baseW * Number(ac.emptyCG);
+
+        function dfs(idx, curW, curM) {
+          if (visited >= maxBudget) return;
+          if (idx === n) {
+            visited++;
+            const cg = curW > 0 ? curM / curW : Number(ac.emptyCG);
+            evaluateFn(counts, curW - baseW, curW, cg);
+            return;
+          }
+          const maxC = maxes[idx];
+          const step = steps[idx];
+          const wStep = unitWeights[idx];
+          const mStep = unitMoments[idx];
+          for (let c = 0; c <= maxC; c += step) {
+            counts[idx] = c;
+            dfs(idx + 1, curW + c * wStep, curM + c * mStep);
+            if (visited >= maxBudget) return;
+          }
+        }
+
+        dfs(0, baseW, baseM);
+      }
+
+      function runOptimize() {
+        const ac = getAircraft();
+        const targetCG = parseNum(document.getElementById('optTargetCG').value);
+        const rawWeight = parseNum(document.getElementById('optTargetWeight').value);
+        const tol = parseFloat(document.getElementById('optWeightTol').value) || 100;
+        const strategy = document.getElementById('optStrategy').value;
+        const symMode = document.getElementById('optSymmetryMode').value;
+
+        if (isNaN(targetCG) || isNaN(rawWeight)) {
+          showToast('請輸入有效的目標 CG 與重量');
+          return;
+        }
+
+        const wantBallast = optWeightIsTotal ? Math.max(0, rawWeight - Number(ac.emptyWeight)) : Math.max(0, rawWeight);
+        const candidates = [];
+
+        enumerateCombinations(ac, symMode === 'strict_pair', (counts, wBallast, totalW, cg) => {
+          const wDiff = Math.abs(wBallast - wantBallast);
+          if (wDiff > tol) return;
+          const cgErr = Math.abs(cg - targetCG);
+
+          const part = partitionLeftRight(ac, counts, false);
+          const absLR = Math.abs(part.lrDiff);
+          if (symMode === 'asym_balanced' && absLR > 120) return;
+
+          let wingWeight = 0;
+          for (let i = 0; i < ac.chambers.length; i++) {
+            if (ac.chambers[i].type === 'wing') wingWeight += counts[i] * (Number(ac.chambers[i].unitWeight) || 0);
+          }
+
+          const lrPenalty = symMode === 'asym_balanced' ? absLR * 1.2 : absLR * 0.05;
+          let score = 0;
+          if (strategy === 'cg_first') {
+            score = cgErr * 1000 + lrPenalty + wDiff * 0.5 + wingWeight * 0.01;
+          } else if (strategy === 'joiner_first') {
+            score = (cgErr > 0.2 ? cgErr * 1000 : cgErr * 120) + lrPenalty + wingWeight * 0.35 + wDiff * 0.4;
+          } else {
+            score = wDiff * 5 + cgErr * 500 + lrPenalty;
+          }
+
+          candidates.push({
+            counts: counts.slice(),
+            leftCounts: part.leftCounts,
+            rightCounts: part.rightCounts,
+            lrDiff: part.lrDiff,
+            wBallast,
+            totalW,
+            cg,
+            cgDelta: cg - targetCG,
+            wDiff,
+            score
+          });
+        });
+
+        candidates.sort((a, b) => a.score - b.score);
+        lastOptResults = candidates.slice(0, 6);
+        renderSolverResults('optResultsContainer', lastOptResults, 'opt', false);
+      }
+
+      function runShift() {
+        const ac = getAircraft();
+        const newCG = parseNum(document.getElementById('shiftTargetCG').value);
+        const constraint = document.getElementById('shiftConstraint').value;
+        const desiredBallast = parseNum(document.getElementById('shiftDesiredBallast').value) || 0;
+        const symMode = document.getElementById('shiftSymmetryMode').value;
+
+        if (isNaN(newCG)) {
+          showToast('請輸入有效的新重心位置');
+          return;
+        }
+
+        const curMetrics = computeMetrics(ac);
+
+        // Dedicated Nose-Only Trim Solver: lock all Joiner/Wing chambers and solve strictly with Nose chamber
+        if (constraint === 'nose_only') {
+          const noseIdx = ac.chambers.findIndex(ch => !isLRChamber(ch) || ch.type === 'nose' || Number(ch.pos) < 0);
+          const nosePos = noseIdx >= 0 ? Number(ac.chambers[noseIdx].pos) : -420;
+          const baseW = shiftFromMode === 'current' ? curMetrics.totalWeight : Number(ac.emptyWeight);
+          const baseCG = shiftFromMode === 'current' ? curMetrics.cg : Number(ac.emptyCG);
+
+          // Exact continuous lead delta needed at nosePos
+          const denom = nosePos - newCG;
+          const exactDeltaG = Math.abs(denom) > 0.001 ? (baseW * (newCG - baseCG)) / denom : 0;
+
+          // Build discrete solutions varying only the nose chamber (or all non-LR chambers)
+          const baseLeft = ac.chambers.map(ch => {
+            if (shiftFromMode !== 'current') return 0;
+            return isLRChamber(ch) ? (Number(ch.leftCount) || 0) : (Number(ch.count) || 0);
+          });
+          const baseRight = ac.chambers.map(ch => {
+            if (shiftFromMode !== 'current') return 0;
+            return isLRChamber(ch) ? (Number(ch.rightCount) || 0) : 0;
+          });
+
+          const noseCandidates = [];
+          if (noseIdx >= 0) {
+            const noseCh = ac.chambers[noseIdx];
+            const maxN = Math.max(0, Number(noseCh.maxCount) || 0);
+            const uw = Number(noseCh.unitWeight) || 0;
+
+            // Compute locked weight & moment excluding nose chamber
+            let lockedW = Number(ac.emptyWeight);
+            let lockedM = Number(ac.emptyWeight) * Number(ac.emptyCG);
+            let wL = 0, wR = 0;
+            ac.chambers.forEach((ch, i) => {
+              if (i === noseIdx) return;
+              const cw = Number(ch.unitWeight) || 0;
+              if (isLRChamber(ch)) {
+                const wl = baseLeft[i] * cw;
+                const wr = baseRight[i] * cw;
+                wL += wl; wR += wr;
+                lockedW += wl + wr;
+                lockedM += (wl + wr) * Number(ch.pos);
+              } else {
+                const w = baseLeft[i] * cw;
+                lockedW += w;
+                lockedM += w * Number(ch.pos);
+              }
+            });
+
+            for (let c = 0; c <= maxN; c++) {
+              const nw = c * uw;
+              const totalW = lockedW + nw;
+              const cg = totalW > 0 ? (lockedM + nw * Number(noseCh.pos)) / totalW : Number(ac.emptyCG);
+              const lc = baseLeft.slice();
+              const rc = baseRight.slice();
+              lc[noseIdx] = c;
+              const counts = lc.map((v, i) => isLRChamber(ac.chambers[i]) ? v + rc[i] : v);
+              noseCandidates.push({
+                counts,
+                leftCounts: lc,
+                rightCounts: rc,
+                lrDiff: wR - wL,
+                wBallast: totalW - Number(ac.emptyWeight),
+                totalW,
+                cg,
+                cgDelta: cg - newCG,
+                score: Math.abs(cg - newCG)
+              });
+            }
+            noseCandidates.sort((a, b) => a.score - b.score);
+          }
+
+          lastShiftResults = noseCandidates.slice(0, 6);
+          renderSolverResults('shiftResultsContainer', lastShiftResults, 'shift', shiftFromMode === 'current');
+
+          // Prepend exact nose-lead calculation card
+          const container = document.getElementById('shiftResultsContainer');
+          const actionText = Math.abs(exactDeltaG) < 0.2
+            ? '目前重心已達標，機頭不需加減配重'
+            : (exactDeltaG > 0
+                ? `機頭需增加 <strong class="text-emerald-700">+${exactDeltaG.toFixed(1)} g</strong> 配重`
+                : `機頭需減少 <strong class="text-rose-700">${exactDeltaG.toFixed(1)} g</strong> 配重（或於機尾配重）`);
+          const noseTitle = noseIdx >= 0 ? `${escapeHtml(ac.chambers[noseIdx].name)} (${nosePos} mm)` : `預設機頭位置 (${nosePos} mm)`;
+          const noChamberNote = noseIdx < 0 ? '<div class="text-[11px] text-amber-700 mt-1">提示：此飛機尚未建立「機頭/機身」中線壓倉，可到「機隊與飛場設定」新增以套用離散塊數。</div>' : '';
+
+          const exactCard = `
+            <div class="card bg-amber-50/90 rounded-2xl border border-amber-300 shadow-sm p-3.5 space-y-1">
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-xs font-extrabold text-amber-900">🎯 純機頭微調精算結果</span>
+                <span class="text-[11px] font-semibold text-amber-800 tabular-nums">${noseTitle}</span>
+              </div>
+              <div class="text-sm text-slate-800">${actionText}</div>
+              <div class="text-[11px] text-slate-600 tabular-nums">基準：${shiftFromMode === 'current' ? '目前壓倉狀態' : '空機狀態'} (${Math.round(baseW)}g @ CG ${baseCG.toFixed(2)}mm) → 目標 CG ${newCG.toFixed(2)}mm</div>
+              ${noChamberNote}
+            </div>`;
+          container.insertAdjacentHTML('afterbegin', exactCard);
+          return;
+        }
+        const candidates = [];
+
+        enumerateCombinations(ac, symMode === 'strict_pair', (counts, wBallast, totalW, cg) => {
+          const cgErr = Math.abs(cg - newCG);
+          const wDiffCur = Math.abs(wBallast - curMetrics.wBallast);
+          const wDiffWant = Math.abs(wBallast - desiredBallast);
+
+          if (constraint === 'keep_weight' && wDiffCur > 180) return;
+          if (constraint === 'target_weight' && wDiffWant > 180) return;
+
+          const part = partitionLeftRight(ac, counts, shiftFromMode === 'current');
+          const absLR = Math.abs(part.lrDiff);
+          if (symMode === 'asym_balanced' && absLR > 120) return;
+
+          let moves = 0;
+          for (let i = 0; i < ac.chambers.length; i++) {
+            const ch = ac.chambers[i];
+            if (isLRChamber(ch)) {
+              const baseL = shiftFromMode === 'current' ? (Number(ch.leftCount) || 0) : 0;
+              const baseR = shiftFromMode === 'current' ? (Number(ch.rightCount) || 0) : 0;
+              moves += Math.abs(part.leftCounts[i] - baseL) + Math.abs(part.rightCounts[i] - baseR);
+            } else {
+              const baseC = shiftFromMode === 'current' ? (Number(ch.count) || 0) : 0;
+              moves += Math.abs(part.leftCounts[i] - baseC);
+            }
+          }
+
+          const lrPenalty = symMode === 'asym_balanced' ? absLR * 1.2 : absLR * 0.05;
+          let score = 0;
+          if (constraint === 'min_change') {
+            score = cgErr * 1000 + lrPenalty + moves * 18 + Math.abs(wBallast - (shiftFromMode === 'current' ? curMetrics.wBallast : 0)) * 0.15;
+          } else if (constraint === 'keep_weight') {
+            score = cgErr * 1000 + lrPenalty + wDiffCur * 1.2 + moves * 10;
+          } else if (constraint === 'target_weight') {
+            score = cgErr * 1000 + lrPenalty + wDiffWant * 1.5 + moves * 5;
+          } else {
+            score = cgErr * 2000 + lrPenalty + wBallast * 0.05;
+          }
+
+          candidates.push({
+            counts: counts.slice(),
+            leftCounts: part.leftCounts,
+            rightCounts: part.rightCounts,
+            lrDiff: part.lrDiff,
+            wBallast,
+            totalW,
+            cg,
+            cgDelta: cg - newCG,
+            moves,
+            score
+          });
+        });
+
+        candidates.sort((a, b) => a.score - b.score);
+        lastShiftResults = candidates.slice(0, 6);
+        renderSolverResults('shiftResultsContainer', lastShiftResults, 'shift', shiftFromMode === 'current');
+      }
+
+      function renderSolverResults(containerId, results, sourceType, showDiff) {
+        const container = document.getElementById(containerId);
+        const ac = getAircraft();
+
+        if (!results || results.length === 0) {
+          container.innerHTML = `
+            <div class="card bg-white rounded-2xl border border-slate-200 p-5 text-center text-sm text-slate-500 muted-text">
+              找不到符合條件的組合。請嘗試放寬重量誤差、切換「左右完全自由」，或在設定中增加壓倉塊數上限。
+            </div>`;
+          return;
+        }
+
+        container.innerHTML = results.map((res, rIdx) => {
+          const absD = Math.abs(res.cgDelta);
+          const badgeClass = absD < 0.1
+            ? 'bg-emerald-100 text-emerald-800'
+            : absD < 0.35
+              ? 'bg-amber-100 text-amber-800'
+              : 'bg-rose-100 text-rose-800';
+          const deltaLabel = absD < 0.01 ? '誤差 0.00mm' : `誤差 ${res.cgDelta > 0 ? '+' : ''}${res.cgDelta.toFixed(2)}mm`;
+          const wl = ac.wingArea > 0 ? (res.totalW / ac.wingArea).toFixed(1) : '--';
+          const absLR = Math.abs(res.lrDiff || 0);
+          const lrLabel = absLR < 1 ? '左右平衡 0g' : `${res.lrDiff > 0 ? '右偏重' : '左偏重'} +${Math.round(absLR)}g`;
+
+          const chamberBadges = ac.chambers.map((ch, i) => {
+            if (!isLRChamber(ch)) {
+              const c = res.leftCounts[i];
+              const diff = c - (Number(ch.count) || 0);
+              let diffTag = '';
+              if (showDiff && diff !== 0) {
+                diffTag = diff > 0
+                  ? `<span class="ml-1 px-1 rounded bg-emerald-600 text-white text-[10px]">+${diff}</span>`
+                  : `<span class="ml-1 px-1 rounded bg-rose-600 text-white text-[10px]">${diff}</span>`;
+              }
+              const activeStyle = c > 0 ? 'bg-amber-50 border-amber-200 text-amber-900' : 'bg-slate-100 border-slate-200 text-slate-500';
+              return `<span class="inline-flex items-center px-2 py-1 rounded-lg border text-xs font-semibold tabular-nums ${activeStyle}">${escapeHtml(ch.name)}: ${c}${diffTag}</span>`;
+            }
+
+            const lc = res.leftCounts[i];
+            const rc = res.rightCounts[i];
+            const dL = lc - (Number(ch.leftCount) || 0);
+            const dR = rc - (Number(ch.rightCount) || 0);
+            let diffTag = '';
+            if (showDiff && (dL !== 0 || dR !== 0)) {
+              const parts = [];
+              if (dL !== 0) parts.push(`L${dL > 0 ? '+' + dL : dL}`);
+              if (dR !== 0) parts.push(`R${dR > 0 ? '+' + dR : dR}`);
+              diffTag = `<span class="ml-1 px-1 rounded bg-emerald-600 text-white text-[10px]">${parts.join(' ')}</span>`;
+            }
+            const isCross = lc !== rc;
+            const activeStyle = (lc + rc) > 0
+              ? (isCross ? 'bg-indigo-50 border-indigo-300 text-indigo-900' : 'bg-blue-50 border-blue-200 text-blue-900')
+              : 'bg-slate-100 border-slate-200 text-slate-500';
+            return `<span class="inline-flex items-center px-2 py-1 rounded-lg border text-xs font-semibold tabular-nums ${activeStyle}">${escapeHtml(ch.name)}: 左${lc} 右${rc}${diffTag}</span>`;
+          }).join('');
+
+          return `
+            <div class="card bg-white rounded-2xl border ${rIdx === 0 ? 'border-blue-400 ring-1 ring-blue-200' : 'border-slate-200'} shadow-sm p-3.5 space-y-2.5">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <div class="flex flex-wrap items-center gap-1.5">
+                  <span class="text-xs font-extrabold px-2 py-0.5 rounded-md ${rIdx === 0 ? 'bg-blue-600 text-white' : 'bg-slate-200 text-slate-700'}">方案 #${rIdx + 1}</span>
+                  <span class="text-base font-extrabold tabular-nums">CG ${res.cg.toFixed(2)} mm</span>
+                  <span class="text-[11px] font-bold px-2 py-0.5 rounded-full tabular-nums ${badgeClass}">${deltaLabel}</span>
+                </div>
+                <button type="button" data-apply-src="${sourceType}" data-apply-idx="${rIdx}" class="px-3 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold transition">套用此配置</button>
+              </div>
+              <div class="flex flex-wrap gap-1.5">${chamberBadges}</div>
+              <div class="flex flex-wrap gap-3 text-xs text-slate-500 muted-text tabular-nums pt-1 border-t border-slate-100">
+                <span>壓倉: <strong class="text-slate-800 dark-wind-title">+${Math.round(res.wBallast)} g</strong></span>
+                <span>總重: <strong class="text-slate-800 dark-wind-title">${Math.round(res.totalW)} g</strong></span>
+                <span>翼載: <strong class="${Number(wl) > 75 ? 'text-rose-600' : 'text-slate-800 dark-wind-title'}">${wl} g/dm²</strong></span>
+                <span>橫滾: <strong class="${absLR < 1 ? 'text-emerald-600' : absLR <= 50 ? 'text-amber-600' : 'text-rose-600'}">${lrLabel}</strong></span>
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
+
+      // ========================
+      // TAB & FULL RENDER
+      // ========================
+      function switchTab(tab) {
+        activeTab = tab;
+        ['manual', 'optimize', 'shift', 'forecast', 'manage'].forEach(t => {
+          const view = document.getElementById('view-' + t);
+          if (t === tab) view.classList.remove('hidden');
+          else view.classList.add('hidden');
+        });
+
+        document.getElementById('liveSummaryCard').classList.toggle('hidden', tab === 'manage' || tab === 'forecast');
+
+        document.querySelectorAll('.tab-btn').forEach(btn => {
+          const isAct = btn.dataset.tab === tab;
+          btn.className = 'tab-btn px-4 py-3 text-sm font-semibold border-b-2 transition ' +
+            (isAct ? 'border-blue-600 text-blue-600' : 'border-transparent text-slate-500 hover:text-slate-800');
+        });
+
+        document.querySelectorAll('.mob-tab-btn').forEach(btn => {
+          const isAct = btn.dataset.tab === tab;
+          btn.className = 'mob-tab-btn py-2.5 flex flex-col items-center gap-0.5 text-[11px] font-semibold ' +
+            (isAct ? 'text-blue-600' : 'text-slate-500');
+        });
+
+        if (tab === 'optimize') {
+          renderOptimizeInputs();
+          runOptimize();
+        } else if (tab === 'shift') {
+          renderShiftInputs();
+        } else if (tab === 'forecast') {
+          renderForecastTab(false);
+        } else if (tab === 'manage') {
+          renderManageView();
+        }
+      }
+
+      function renderAll() {
+        applyTheme();
+        renderSelectors();
+        renderSummary();
+        renderGliderSvg();
+        renderManualChambers();
+        if (activeTab === 'optimize') renderOptimizeInputs();
+        if (activeTab === 'shift') renderShiftInputs();
+        if (activeTab === 'manage') renderManageView();
+        applyLanguage();
+      }
+
+      function escapeHtml(str) {
+        return String(str)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;');
+      }
+
+      // ========================
+      // EVENT LISTENERS
+      // ========================
+      document.getElementById('btnToggleLang').addEventListener('click', () => {
+        state.lang = isEn() ? 'zh' : 'en';
+        saveState();
+        renderAll();
+        fetchSiteWind(false);
+        if (activeTab === 'forecast') renderForecastTab(false);
+        showToast(isEn() ? 'Switched to English' : '已切換為繁體中文');
+      });
+
+      document.getElementById('btnToggleTheme').addEventListener('click', () => {
+        state.darkMode = !state.darkMode;
+        saveState();
+        applyTheme();
+      });
+
+      document.getElementById('selectAircraft').addEventListener('change', (e) => {
+        state.selectedAircraftId = e.target.value;
+        saveState();
+        document.getElementById('shiftTargetCG').value = '';
+        renderAll();
+        fetchSiteWind(false);
+        if (activeTab === 'optimize') runOptimize();
+      });
+
+      document.getElementById('selectSite').addEventListener('change', (e) => {
+        const ac = getAircraft();
+        ac.selectedSiteId = e.target.value;
+        saveState();
+        renderAll();
+        fetchSiteWind(false);
+        if (activeTab === 'optimize') runOptimize();
+        const site = getSite(ac);
+        showToast(`已切換飛場：${siteDisplayName(site)} (目標 CG ${Number(site.targetCG).toFixed(1)}mm)`);
+      });
+
+      document.getElementById('btnRefreshWind').addEventListener('click', () => {
+        fetchSiteWind(true);
+      });
+      document.getElementById('btnRefreshWindHeader').addEventListener('click', () => {
+        fetchSiteWind(true);
+      });
+      document.getElementById('btnRefreshForecast').addEventListener('click', () => {
+        renderForecastTab(true);
+      });
+      document.getElementById('forecastDaysSelect').addEventListener('change', () => {
+        renderForecastTab(false);
+      });
+      document.getElementById('forecastScopeSelect').addEventListener('change', () => {
+        renderForecastTab(false);
+      });
+
+      document.getElementById('btnCustomForecastGps').addEventListener('click', () => {
+        if (!navigator.geolocation) {
+          showToast('此瀏覽器不支援定位功能');
+          return;
+        }
+        showToast('正在取得目前位置...');
+        navigator.geolocation.getCurrentPosition(
+          (pos) => {
+            document.getElementById('inputCustomForecastLat').value = pos.coords.latitude.toFixed(5);
+            document.getElementById('inputCustomForecastLon').value = pos.coords.longitude.toFixed(5);
+            showToast('已帶入目前經緯度');
+          },
+          () => showToast('無法取得位置，請確認已允許定位權限'),
+          { enableHighAccuracy: true, timeout: 10000 }
+        );
+      });
+
+      document.getElementById('btnAddCustomForecastSite').addEventListener('click', () => {
+        const nameEl = document.getElementById('inputCustomForecastName');
+        const latEl = document.getElementById('inputCustomForecastLat');
+        const lonEl = document.getElementById('inputCustomForecastLon');
+        const name = nameEl.value.trim();
+        const lat = parseNum(latEl.value);
+        const lon = parseNum(lonEl.value);
+        if (!name) {
+          showToast('請輸入飛場名稱');
+          return;
+        }
+        if (isNaN(lat) || isNaN(lon) || lat < -90 || lat > 90 || lon < -180 || lon > 180) {
+          showToast('請輸入有效的緯度 (-90~90) 與經度 (-180~180)');
+          return;
+        }
+        if (!Array.isArray(state.customForecastSites)) state.customForecastSites = [];
+        state.customForecastSites.push({ id: uid('cfs'), name, lat, lon });
+        saveState();
+        nameEl.value = '';
+        latEl.value = '';
+        lonEl.value = '';
+        renderForecastTab(true);
+        showToast(`已加入「${name}」至風況預測`);
+      });
+
+      document.getElementById('forecastTableContainer').addEventListener('click', (e) => {
+        const btn = e.target.closest('[data-del-custom-forecast]');
+        if (!btn) return;
+        const cid = btn.dataset.delCustomForecast;
+        if (!Array.isArray(state.customForecastSites)) return;
+        state.customForecastSites = state.customForecastSites.filter(x => x.id !== cid);
+        saveState();
+        renderForecastTab(false);
+        showToast('已移除自訂預報飛場');
+      });
+
+      document.getElementById('btnClearBallast').addEventListener('click', () => {
+        const ac = getAircraft();
+        ac.chambers.forEach(c => { c.count = 0; c.leftCount = 0; c.rightCount = 0; });
+        saveState();
+        renderAll();
+        showToast('已清空所有壓倉');
+      });
+
+      // Tab switching
+      document.querySelectorAll('.tab-btn, .mob-tab-btn').forEach(btn => {
+        btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+      });
+
+      // Manual chamber +/- delegation (independent Left / Right / Center & Pair shortcuts)
+      document.getElementById('manualChambersList').addEventListener('click', (e) => {
+        const ac = getAircraft();
+        const pairDec = e.target.closest('[data-ch-pair-dec]');
+        const pairInc = e.target.closest('[data-ch-pair-inc]');
+        const decBtn = e.target.closest('[data-ch-dec]');
+        const incBtn = e.target.closest('[data-ch-inc]');
+        let changed = false;
+
+        if (pairDec) {
+          const ch = ac.chambers[Number(pairDec.dataset.chPairDec)];
+          if (ch.leftCount > 0) { ch.leftCount--; changed = true; }
+          if (ch.rightCount > 0) { ch.rightCount--; changed = true; }
+        } else if (pairInc) {
+          const ch = ac.chambers[Number(pairInc.dataset.chPairInc)];
+          if (ch.leftCount < ch.maxCount) { ch.leftCount++; changed = true; }
+          if (ch.rightCount < ch.maxCount) { ch.rightCount++; changed = true; }
+        } else if (decBtn) {
+          const ch = ac.chambers[Number(decBtn.dataset.chDec)];
+          const side = decBtn.dataset.chSide;
+          if (side === 'left' && ch.leftCount > 0) { ch.leftCount--; changed = true; }
+          else if (side === 'right' && ch.rightCount > 0) { ch.rightCount--; changed = true; }
+          else if (side === 'center' && ch.count > 0) { ch.count--; changed = true; }
+        } else if (incBtn) {
+          const ch = ac.chambers[Number(incBtn.dataset.chInc)];
+          const side = incBtn.dataset.chSide;
+          if (side === 'left' && ch.leftCount < ch.maxCount) { ch.leftCount++; changed = true; }
+          else if (side === 'right' && ch.rightCount < ch.maxCount) { ch.rightCount++; changed = true; }
+          else if (side === 'center' && ch.count < ch.maxCount) { ch.count++; changed = true; }
+        }
+
+        if (changed) {
+          saveState();
+          renderSummary();
+          renderGliderSvg();
+          renderManualChambers();
+        }
+      });
+
+      // Optimize controls (bidirectional sync between manual input, slider, and live results)
+      let optDebounceTimer = null;
+      function scheduleOptimize() {
+        if (optDebounceTimer) clearTimeout(optDebounceTimer);
+        optDebounceTimer = setTimeout(() => {
+          const cgV = parseNum(document.getElementById('optTargetCG').value);
+          const wV = parseNum(document.getElementById('optTargetWeight').value);
+          if (!isNaN(cgV) && !isNaN(wV)) runOptimize();
+        }, 120);
+      }
+
+      document.getElementById('btnToggleWeightMode').addEventListener('click', () => {
+        const ac = getAircraft();
+        const curVal = parseNum(document.getElementById('optTargetWeight').value);
+        const safeVal = isNaN(curVal) ? 0 : curVal;
+        const ballastVal = optWeightIsTotal ? Math.max(0, safeVal - Number(ac.emptyWeight)) : Math.max(0, safeVal);
+        optWeightIsTotal = !optWeightIsTotal;
+        syncOptWeightDisplay(ballastVal);
+        document.getElementById('optWeightSlider').value = Math.min(Number(document.getElementById('optWeightSlider').max), ballastVal);
+        runOptimize();
+      });
+
+      document.getElementById('optTargetWeight').addEventListener('input', (e) => {
+        const ac = getAircraft();
+        const v = parseNum(e.target.value);
+        if (!isNaN(v)) {
+          const ballastVal = optWeightIsTotal ? Math.max(0, v - Number(ac.emptyWeight)) : Math.max(0, v);
+          const slider = document.getElementById('optWeightSlider');
+          slider.value = Math.min(Number(slider.max), Math.max(0, ballastVal));
+          scheduleOptimize();
+        }
+      });
+
+      document.getElementById('optTargetCG').addEventListener('input', scheduleOptimize);
+      document.getElementById('optWeightTol').addEventListener('change', runOptimize);
+      document.getElementById('optStrategy').addEventListener('change', runOptimize);
+      document.getElementById('optSymmetryMode').addEventListener('change', runOptimize);
+
+      document.getElementById('optWeightSlider').addEventListener('input', (e) => {
+        syncOptWeightDisplay(Number(e.target.value));
+        scheduleOptimize();
+      });
+
+      document.getElementById('optQuickChips').addEventListener('click', (e) => {
+        const btn = e.target.closest('[data-opt-chip]');
+        if (!btn) return;
+        const val = Number(btn.dataset.optChip);
+        document.getElementById('optWeightSlider').value = val;
+        syncOptWeightDisplay(val);
+        runOptimize();
+      });
+
+      document.getElementById('btnRunOptimize').addEventListener('click', runOptimize);
+
+      // Shift controls
+      document.getElementById('btnShiftModeCurrent').addEventListener('click', () => {
+        shiftFromMode = 'current';
+        renderShiftInputs();
+      });
+
+      document.getElementById('btnShiftModeEmpty').addEventListener('click', () => {
+        shiftFromMode = 'empty';
+        renderShiftInputs();
+      });
+
+      document.querySelectorAll('.cg-offset-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const ac = getAircraft();
+          const m = computeMetrics(ac);
+          const baseCG = shiftFromMode === 'current' ? m.cg : Number(ac.emptyCG);
+          const offset = parseFloat(btn.dataset.cgOffset);
+          document.getElementById('shiftTargetCG').value = (baseCG + offset).toFixed(1);
+        });
+      });
+
+      document.getElementById('shiftConstraint').addEventListener('change', (e) => {
+        document.getElementById('shiftWeightBox').classList.toggle('hidden', e.target.value !== 'target_weight');
+        const symWrap = document.getElementById('shiftSymmetryMode').parentElement;
+        if (symWrap) symWrap.classList.toggle('opacity-50', e.target.value === 'nose_only');
+      });
+
+      document.getElementById('btnRunShift').addEventListener('click', runShift);
+
+      // Apply solution delegation
+      function handleApplyClick(e) {
+        const btn = e.target.closest('[data-apply-idx]');
+        if (!btn) return;
+        const src = btn.dataset.applySrc;
+        const idx = Number(btn.dataset.applyIdx);
+        const list = src === 'opt' ? lastOptResults : lastShiftResults;
+        const res = list[idx];
+        if (!res) return;
+
+        const ac = getAircraft();
+        ac.chambers.forEach((ch, i) => {
+          if (isLRChamber(ch)) {
+            ch.leftCount = res.leftCounts[i] || 0;
+            ch.rightCount = res.rightCounts[i] || 0;
+          } else {
+            ch.count = res.leftCounts[i] || 0;
+          }
+        });
+        saveState();
+        renderAll();
+        switchTab('manual');
+        showToast(`已套用方案 #${idx + 1} (CG ${res.cg.toFixed(2)}mm)`);
+      }
+
+      document.getElementById('optResultsContainer').addEventListener('click', handleApplyClick);
+      document.getElementById('shiftResultsContainer').addEventListener('click', handleApplyClick);
+
+      // Manage Aircraft Basics
+      document.getElementById('btnSavePlaneBasics').addEventListener('click', () => {
+        const ac = getAircraft();
+        const name = document.getElementById('editPlaneName').value.trim();
+        const ew = parseNum(document.getElementById('editPlaneEmptyWeight').value);
+        const ecg = parseNum(document.getElementById('editPlaneEmptyCG').value);
+        const area = parseNum(document.getElementById('editPlaneArea').value);
+
+        if (!name || isNaN(ew) || ew <= 0 || isNaN(ecg)) {
+          showToast('請填寫正確的名稱、空機重與空機 CG');
+          return;
+        }
+        ac.name = name;
+        ac.emptyWeight = ew;
+        ac.emptyCG = ecg;
+        ac.wingArea = isNaN(area) || area <= 0 ? 60 : area;
+        saveState();
+        renderAll();
+        showToast('已儲存飛機基本資料');
+      });
+
+      document.getElementById('btnAddAircraft').addEventListener('click', () => {
+        const newAc = {
+          id: uid('ac'),
+          name: '新 F3F 滑翔機',
+          emptyWeight: 2200,
+          emptyCG: 100.0,
+          wingArea: 60.0,
+          tailType: 'vtail',
+          customImage: '',
+          imgScale: 100,
+          imgOffsetY: 0,
+          imgOpacity: 75,
+          imgRotate: 0,
+          selectedSiteId: NO_SITE_ID,
+          sites: [
+            { id: uid('site'), group: '乳姑山', name: '一般', targetCG: 100.0, defaultBallast: 0, lat: 24.86843, lon: 121.18366, note: '預設飛場' }
+          ],
+          chambers: [
+            { id: uid('ch'), name: 'Joiner-1', type: 'joiner', sideMode: 'lr', pos: 94.0, unitWeight: 100, maxCount: 2, leftCount: 0, rightCount: 0, enabled: true },
+            { id: uid('ch'), name: 'Joiner-2', type: 'joiner', sideMode: 'lr', pos: 106.0, unitWeight: 100, maxCount: 2, leftCount: 0, rightCount: 0, enabled: true },
+            { id: uid('ch'), name: 'Wing-1', type: 'wing', sideMode: 'lr', pos: 85.0, unitWeight: 85, maxCount: 4, leftCount: 0, rightCount: 0, enabled: true },
+            { id: uid('ch'), name: 'Wing-2', type: 'wing', sideMode: 'lr', pos: 115.0, unitWeight: 85, maxCount: 4, leftCount: 0, rightCount: 0, enabled: true }
+          ]
+        };
+        newAc.selectedSiteId = NO_SITE_ID;
+        state.aircrafts.push(newAc);
+        state.selectedAircraftId = newAc.id;
+        saveState();
+        renderAll();
+        showToast('已新增飛機，請編輯參數');
+      });
+
+      document.getElementById('btnDuplicateAircraft').addEventListener('click', () => {
+        const ac = getAircraft();
+        const clone = JSON.parse(JSON.stringify(ac));
+        clone.id = uid('ac');
+        clone.name = ac.name + ' (複製)';
+        state.aircrafts.push(clone);
+        state.selectedAircraftId = clone.id;
+        saveState();
+        renderAll();
+        showToast('已複製飛機設定');
+      });
+
+      document.getElementById('btnDeleteAircraft').addEventListener('click', () => {
+        if (state.aircrafts.length <= 1) {
+          showToast('至少需保留一台飛機');
+          return;
+        }
+        const ac = getAircraft();
+        openConfirmModal('刪除飛機', `確定要刪除「${ac.name}」及其所有飛場與壓倉設定嗎？`, () => {
+          state.aircrafts = state.aircrafts.filter(a => a.id !== ac.id);
+          state.selectedAircraftId = state.aircrafts[0].id;
+          saveState();
+          renderAll();
+          showToast('已刪除飛機');
+        });
+      });
+
+      // Visual Silhouette & Custom Image Listeners
+
+      document.getElementById('inputPlaneImageFile').addEventListener('change', (e) => {
+        const file = e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          const img = new Image();
+          img.onload = () => {
+            const maxDim = 900;
+            let w = img.width;
+            let h = img.height;
+            if (w > maxDim || h > maxDim) {
+              const ratio = Math.min(maxDim / w, maxDim / h);
+              w = Math.round(w * ratio);
+              h = Math.round(h * ratio);
+            }
+            const canvas = document.createElement('canvas');
+            canvas.width = w;
+            canvas.height = h;
+            const ctx = canvas.getContext('2d');
+            ctx.drawImage(img, 0, 0, w, h);
+            let dataUrl;
+            try {
+              // Keep transparency if PNG, otherwise compress JPEG
+              dataUrl = file.type === 'image/png'
+                ? canvas.toDataURL('image/png')
+                : canvas.toDataURL('image/jpeg', 0.82);
+            } catch (err) {
+              dataUrl = reader.result;
+            }
+            const ac = getAircraft();
+            ac.customImage = dataUrl;
+            saveState();
+            renderManageView();
+            showToast('已套用自訂機體底圖，可用滑桿對齊 LE 虛線');
+          };
+          img.src = reader.result;
+        };
+        reader.readAsDataURL(file);
+        e.target.value = '';
+      });
+
+
+
+      document.getElementById('btnClearPlaneImage').addEventListener('click', () => {
+        const ac = getAircraft();
+        ac.customImage = '';
+        saveState();
+        renderManageView();
+        showToast('已移除自訂底圖，恢復向量輪廓');
+      });
+
+      document.getElementById('sliderImgScale').addEventListener('input', (e) => {
+        const ac = getAircraft();
+        ac.imgScale = Number(e.target.value);
+        document.getElementById('valImgScale').textContent = ac.imgScale + '%';
+        saveState();
+        renderGliderSvg();
+      });
+
+      document.getElementById('sliderImgOffsetY').addEventListener('input', (e) => {
+        const ac = getAircraft();
+        ac.imgOffsetY = Number(e.target.value);
+        document.getElementById('valImgOffsetY').textContent = (ac.imgOffsetY > 0 ? '+' : '') + ac.imgOffsetY + ' px';
+        saveState();
+        renderGliderSvg();
+      });
+
+      document.getElementById('sliderImgOpacity').addEventListener('input', (e) => {
+        const ac = getAircraft();
+        ac.imgOpacity = Number(e.target.value);
+        document.getElementById('valImgOpacity').textContent = ac.imgOpacity + '%';
+        saveState();
+        renderGliderSvg();
+      });
+
+      document.querySelectorAll('.img-rot-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const ac = getAircraft();
+          ac.imgRotate = Number(btn.dataset.imgRot);
+          saveState();
+          renderManageView();
+        });
+      });
+
+      // Manage Sites (Grouped Menu)
+      document.getElementById('selectManageSite').addEventListener('change', (e) => {
+        const ac = getAircraft();
+        ac.selectedSiteId = e.target.value;
+        saveState();
+        renderAll();
+        fetchSiteWind(false);
+      });
+
+      document.getElementById('manageSiteGroupTabs').addEventListener('click', (e) => {
+        const btn = e.target.closest('[data-site-group-pick]');
+        if (!btn) return;
+        const gName = btn.dataset.siteGroupPick;
+        const ac = getAircraft();
+        const firstInGroup = ac.sites.find(st => (st.group || '未分類飛場').trim() === gName);
+        if (firstInGroup) {
+          ac.selectedSiteId = firstInGroup.id;
+          saveState();
+          renderAll();
+          fetchSiteWind(false);
+        }
+      });
+
+      document.getElementById('btnAddSiteVariant').addEventListener('click', () => {
+        const ac = getAircraft();
+        const rawCur = getSite(ac);
+        const cur = rawCur.isNone ? (ac.sites[0] || rawCur) : rawCur;
+        const s = {
+          id: uid('site'),
+          group: cur.group || '乳姑山',
+          name: '新風況情境',
+          targetCG: cur.targetCG,
+          defaultBallast: 0,
+          lat: cur.lat !== undefined ? cur.lat : '',
+          lon: cur.lon !== undefined ? cur.lon : '',
+          note: ''
+        };
+        ac.sites.push(s);
+        ac.selectedSiteId = s.id;
+        saveState();
+        renderAll();
+        showToast(`已在「${s.group}」新增情境並繼承經緯度`);
+      });
+
+      document.getElementById('btnAddSite').addEventListener('click', () => {
+        const ac = getAircraft();
+        const s = { id: uid('site'), group: '新飛場', name: '一般', targetCG: ac.emptyCG, defaultBallast: 0, lat: '', lon: '', note: '' };
+        ac.sites.push(s);
+        ac.selectedSiteId = s.id;
+        saveState();
+        renderAll();
+        showToast('已新增飛場群組');
+      });
+
+      document.getElementById('manageSitesList').addEventListener('input', (e) => {
+        const field = e.target.dataset.siteField;
+        if (!field) return;
+        const idx = Number(e.target.dataset.siteIdx);
+        const ac = getAircraft();
+        const s = ac.sites[idx];
+        if (!s) return;
+        if (field === 'targetCG' || field === 'defaultBallast') {
+          const v = parseNum(e.target.value);
+          if (!isNaN(v)) s[field] = v;
+        } else if (field === 'lat' || field === 'lon') {
+          const raw = e.target.value.trim();
+          if (raw === '') {
+            s[field] = '';
+          } else {
+            const v = parseNum(raw);
+            if (!isNaN(v)) s[field] = v;
+          }
+        } else {
+          s[field] = e.target.value;
+        }
+        saveState();
+        renderSelectors();
+        renderSummary();
+      });
+
+      document.getElementById('manageSitesList').addEventListener('change', (e) => {
+        const field = e.target.dataset.siteField;
+        if (field === 'lat' || field === 'lon') {
+          const idx = Number(e.target.dataset.siteIdx);
+          const ac = getAircraft();
+          const sObj = ac.sites[idx];
+          if (sObj && sObj.id === ac.selectedSiteId) fetchSiteWind(false);
+        } else if (field === 'group' || field === 'name' || field === 'targetCG') {
+          renderManageView();
+        }
+      });
+
+      document.getElementById('manageSitesList').addEventListener('click', (e) => {
+        const gpsBtn = e.target.closest('[data-site-gps]');
+        if (gpsBtn) {
+          const idx = Number(gpsBtn.dataset.siteGps);
+          const ac = getAircraft();
+          const siteObj = ac.sites[idx];
+          if (!siteObj) return;
+          if (!navigator.geolocation) {
+            showToast('此瀏覽器不支援 GPS 定位');
+            return;
+          }
+          showToast('正在取得 GPS 經緯度...');
+          navigator.geolocation.getCurrentPosition(
+            (pos) => {
+              siteObj.lat = Number(pos.coords.latitude.toFixed(5));
+              siteObj.lon = Number(pos.coords.longitude.toFixed(5));
+              saveState();
+              renderManageView();
+              if (siteObj.id === ac.selectedSiteId) fetchSiteWind(true);
+              showToast(`已帶入定位：${siteObj.lat}, ${siteObj.lon}`);
+            },
+            () => {
+              showToast('無法取得定位，請手動輸入經緯度');
+            },
+            { enableHighAccuracy: true, timeout: 8000 }
+          );
+          return;
+        }
+        const delBtn = e.target.closest('[data-site-del]');
+        if (!delBtn) return;
+        const ac = getAircraft();
+        if (ac.sites.length <= 1) return;
+        const idx = Number(delBtn.dataset.siteDel);
+        ac.sites.splice(idx, 1);
+        if (ac.selectedSiteId !== NO_SITE_ID && !ac.sites.find(s => s.id === ac.selectedSiteId)) {
+          ac.selectedSiteId = NO_SITE_ID;
+        }
+        saveState();
+        renderAll();
+        showToast('已刪除飛場');
+      });
+
+      // Manage Chambers
+      document.getElementById('btnAddChamber').addEventListener('click', () => {
+        const ac = getAircraft();
+        ac.chambers.push({
+          id: uid('ch'),
+          name: 'Wing-' + (ac.chambers.length + 1),
+          type: 'wing',
+          sideMode: 'lr',
+          pos: ac.emptyCG,
+          unitWeight: 80,
+          maxCount: 4,
+          leftCount: 0,
+          rightCount: 0,
+          enabled: true
+        });
+        saveState();
+        renderAll();
+        showToast('已新增壓倉位置');
+      });
+
+      document.getElementById('manageChambersList').addEventListener('change', handleChamberEdit);
+      document.getElementById('manageChambersList').addEventListener('input', handleChamberEdit);
+
+      function handleChamberEdit(e) {
+        const field = e.target.dataset.chField;
+        if (!field) return;
+        const idx = Number(e.target.dataset.chIdx);
+        const ac = getAircraft();
+        const ch = ac.chambers[idx];
+        if (!ch) return;
+        if (field === 'sideMode') {
+          ch.sideMode = e.target.value;
+          normalizeChamber(ch);
+          renderManageView();
+        } else if (field === 'pos' || field === 'unitWeight' || field === 'maxCount') {
+          const v = parseNum(e.target.value);
+          if (!isNaN(v)) {
+            ch[field] = field === 'maxCount' ? Math.max(1, Math.round(v)) : v;
+            if (isLRChamber(ch)) {
+              if (ch.leftCount > ch.maxCount) ch.leftCount = ch.maxCount;
+              if (ch.rightCount > ch.maxCount) ch.rightCount = ch.maxCount;
+            } else if (ch.count > ch.maxCount) {
+              ch.count = ch.maxCount;
+            }
+          }
+        } else {
+          ch[field] = e.target.value;
+        }
+        saveState();
+        renderSummary();
+        renderGliderSvg();
+        renderManualChambers();
+      }
+
+      document.getElementById('manageChambersList').addEventListener('click', (e) => {
+        const delBtn = e.target.closest('[data-ch-del]');
+        if (!delBtn) return;
+        const ac = getAircraft();
+        const idx = Number(delBtn.dataset.chDel);
+        ac.chambers.splice(idx, 1);
+        saveState();
+        renderAll();
+        showToast('已刪除壓倉位置');
+      });
+
+      // Export / Import / Reset
+      document.getElementById('btnExportJson').addEventListener('click', () => {
+        const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'f3f_cg_fleet_backup.json';
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        URL.revokeObjectURL(url);
+        showToast('已匯出 JSON 備份檔');
+      });
+
+      document.getElementById('inputImportJson').addEventListener('change', (e) => {
+        const file = e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          try {
+            const parsed = JSON.parse(reader.result);
+            if (!parsed || !Array.isArray(parsed.aircrafts) || parsed.aircrafts.length === 0) {
+              showToast('檔案格式錯誤');
+              return;
+            }
+            if (!Array.isArray(parsed.customForecastSites)) parsed.customForecastSites = [];
+            state = parsed;
+            saveState();
+            renderAll();
+            showToast('已成功匯入機隊資料');
+          } catch (err) {
+            showToast('無法解析 JSON 檔案');
+          }
+        };
+        reader.readAsText(file);
+        e.target.value = '';
+      });
+
+      document.getElementById('btnResetDefaults').addEventListener('click', () => {
+        openConfirmModal('重設資料', '確定要清除所有自訂飛機與飛場，還原為預設範例嗎？', () => {
+          state = createDefaultData();
+          saveState();
+          renderAll();
+          showToast('已還原預設範例');
+        });
+      });
+
+      // Modal actions
+      document.getElementById('btnModalCancel').addEventListener('click', closeConfirmModal);
+      document.getElementById('btnModalConfirm').addEventListener('click', () => {
+        if (modalCallback) modalCallback();
+        closeConfirmModal();
+      });
+
+      // Init
+      renderAll();
+      switchTab('manual');
+      fetchSiteWind(false);
+    
+      if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
+        window.addEventListener('load', () => {
+          navigator.serviceWorker.register('./sw.js').then((reg) => {
+            reg.addEventListener('updatefound', () => {
+              const nw = reg.installing;
+              if (!nw) return;
+              nw.addEventListener('statechange', () => {
+                if (nw.state === 'installed' && navigator.serviceWorker.controller) {
+                  showToast('發現新版本，重新整理即可更新！');
+                }
+              });
+            });
+          }).catch(() => {});
+        });
+      }
+})();
+  </script>
+</body>
+</html>
